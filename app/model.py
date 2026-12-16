@@ -22,6 +22,7 @@ def get_llm() -> ChatGoogleGenerativeAI:
         google_api_key=settings.GOOGLE_API_KEY,
         temperature=0.4,
         max_retries=settings.MAX_RETRIES,
+        max_output_tokens=settings.GEMINI_MAX_OUTPUT_TOKENS,
     )
 
 

@@ -853,6 +853,23 @@
       text-transform: uppercase;
     }
 
+    .q-number-bold.with-bloom {
+      flex-wrap: wrap;
+    }
+
+    .bloom-level-pill {
+      color: var(--accent-active);
+      background: var(--accent-subtle);
+      border-color: var(--accent-border);
+    }
+
+    .paper-bloom-summary {
+      margin: 0 0 12px;
+      color: var(--text-secondary);
+      font-size: 12px;
+      text-align: center;
+    }
+
     .q-marks-tag {
       font-size: 11.5px;
       font-weight: 700;
@@ -1088,6 +1105,415 @@
       to { transform: translateY(0); opacity: 1; }
     }
 
+    /* Personalized Worksheets & Student Performance Dashboard */
+    .feature-nav-bar {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 18px;
+      align-items: center;
+      border-bottom: 1px solid var(--border-light);
+      padding-bottom: 10px;
+      flex-wrap: wrap;
+    }
+
+    .feature-nav-tab {
+      padding: 8px 16px;
+      font-size: 13px;
+      font-weight: 600;
+      border-radius: var(--radius-md);
+      cursor: pointer;
+      border: 1px solid var(--border-light);
+      background: var(--bg-surface);
+      color: var(--text-secondary);
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .feature-nav-tab:hover {
+      background: var(--bg-subtle);
+      color: var(--text-primary);
+    }
+
+    .feature-nav-tab.active {
+      background: var(--accent-primary);
+      border-color: var(--accent-primary);
+      color: #ffffff;
+    }
+
+    .ws-dist-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 6px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-sm);
+      padding: 8px 10px;
+    }
+
+    .ws-dist-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11.5px;
+      color: var(--text-secondary);
+    }
+
+    .ws-dist-item strong {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11.5px;
+      color: var(--text-primary);
+    }
+
+    .ws-demo-banner {
+      background: var(--warning-bg);
+      border: 1px solid var(--warning-border);
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+      margin-top: 8px;
+    }
+
+    .ws-demo-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 4px;
+    }
+
+    .ws-demo-title {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--warning-text);
+      letter-spacing: 0.02em;
+    }
+
+    .ws-demo-desc {
+      font-size: 11.5px;
+      line-height: 1.4;
+      color: #92400e;
+      margin: 0;
+    }
+
+    .ws-toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 14px;
+      border-bottom: 1px solid var(--border-light);
+      padding-bottom: 10px;
+      flex-wrap: wrap;
+    }
+
+    .ws-tabs-group {
+      display: inline-flex;
+      gap: 4px;
+      background: var(--bg-subtle);
+      padding: 3px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-light);
+      flex-wrap: wrap;
+    }
+
+    .ws-tab-btn {
+      appearance: none;
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 600;
+      padding: 6px 12px;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      transition: background-color 0.15s ease, color 0.15s ease;
+    }
+
+    .ws-tab-btn:hover {
+      color: var(--text-primary);
+      background: rgba(255, 255, 255, 0.6);
+    }
+
+    .ws-tab-btn.active {
+      background: var(--bg-surface);
+      color: var(--accent-primary);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .ws-action-group {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .ws-action-btn {
+      appearance: none;
+      border: 1px solid var(--border-light);
+      background: var(--bg-surface);
+      color: var(--text-secondary);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 6px 11px;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      transition: background-color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .ws-action-btn:hover {
+      background: var(--bg-subtle);
+      border-color: var(--border-medium);
+    }
+
+    .ws-action-btn.primary {
+      color: var(--accent-primary);
+      border-color: var(--accent-border);
+      background: var(--accent-subtle);
+    }
+
+    .ws-action-btn.success {
+      color: var(--success-text);
+      border-color: var(--success-border);
+      background: var(--success-bg);
+    }
+
+    .ws-student-pills {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 12px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+    }
+
+    .ws-student-pill {
+      appearance: none;
+      border: 1px solid var(--border-light);
+      background: var(--bg-surface);
+      color: var(--text-secondary);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 6px 12px;
+      border-radius: 999px;
+      white-space: nowrap;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .ws-student-pill:hover {
+      border-color: var(--border-medium);
+      color: var(--text-primary);
+    }
+
+    .ws-student-pill.active {
+      background: var(--accent-primary);
+      border-color: var(--accent-primary);
+      color: #ffffff;
+    }
+
+    .ws-dashboard-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-md);
+      padding: 16px;
+    }
+
+    .ws-overview-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 14px;
+      border-bottom: 1px solid var(--border-light);
+      padding-bottom: 12px;
+      margin-bottom: 14px;
+    }
+
+    .ws-overview-name {
+      margin: 0 0 4px 0;
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .ws-overview-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      font-size: 12px;
+      color: var(--text-secondary);
+      margin-bottom: 4px;
+    }
+
+    .ws-overview-summary {
+      font-size: 12.5px;
+      color: var(--text-muted);
+      margin: 0;
+    }
+
+    .ws-mastery-box {
+      text-align: right;
+      flex-shrink: 0;
+    }
+
+    .ws-mastery-label {
+      display: block;
+      font-size: 10.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .ws-mastery-value {
+      font-size: 20px;
+      font-weight: 800;
+      line-height: 1.2;
+      color: var(--accent-primary);
+    }
+
+    .ws-category-pill {
+      display: inline-block;
+      margin-top: 3px;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+
+    .ws-summary-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .ws-summary-card {
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+    }
+
+    .ws-summary-card.strong {
+      background: var(--success-bg);
+      border: 1px solid var(--success-border);
+    }
+
+    .ws-summary-card.weak {
+      background: var(--danger-bg);
+      border: 1px solid var(--danger-border);
+    }
+
+    .ws-summary-card.neutral {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-light);
+    }
+
+    .ws-summary-title {
+      font-size: 12px;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+
+    .ws-summary-card.strong .ws-summary-title { color: #166534; }
+    .ws-summary-card.weak .ws-summary-title { color: #991b1b; }
+    .ws-summary-card.neutral .ws-summary-title { color: var(--text-secondary); }
+
+    .ws-topic-chip {
+      display: inline-block;
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 4px;
+      margin: 2px 4px 2px 0;
+    }
+
+    .ws-topic-chip.strong {
+      background: #dcfce7;
+      color: #166534;
+    }
+
+    .ws-topic-chip.weak {
+      background: #fee2e2;
+      color: #991b1b;
+    }
+
+    .ws-topics-heading {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-primary);
+      margin: 0 0 8px 0;
+    }
+
+    .ws-topics-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .ws-topic-row {
+      background: var(--bg-page);
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-sm);
+      padding: 8px 11px;
+    }
+
+    .ws-topic-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 5px;
+      flex-wrap: wrap;
+    }
+
+    .ws-topic-name {
+      font-weight: 600;
+      font-size: 12.5px;
+      color: var(--text-primary);
+    }
+
+    .ws-topic-metrics {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 11.5px;
+      flex-wrap: wrap;
+    }
+
+    .ws-topic-score {
+      font-weight: 700;
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    .ws-topic-badge {
+      padding: 1px 7px;
+      border-radius: 4px;
+      font-size: 11px;
+      font-weight: 600;
+    }
+
+    .ws-progress-track {
+      height: 6px;
+      background: var(--bg-muted);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-bottom: 4px;
+    }
+
+    .ws-progress-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.25s ease;
+    }
+
+    .ws-topic-action {
+      font-size: 11px;
+      color: var(--text-muted);
+      text-align: right;
+    }
+
     /* Responsive Breakpoints */
     @media (max-width: 1080px) {
       .workspace-grid {
@@ -1129,6 +1555,15 @@
       .student-info-bar {
         grid-template-columns: 1fr;
         gap: 8px;
+      }
+      .ws-summary-grid {
+        grid-template-columns: 1fr;
+      }
+      .ws-overview-header {
+        flex-direction: column;
+      }
+      .ws-mastery-box {
+        text-align: left;
       }
     }
 
@@ -1584,10 +2019,6 @@
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg>
           Sign Out
         </button>
-        <a href="/docs" target="_blank" class="btn-header">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>
-          API Docs
-        </a>
       </div>
     </div>
   </header>
@@ -1616,12 +2047,12 @@
     </section>
 
     <!-- Feature Navigation Tabs: Question Paper Generator vs Personalized Worksheets -->
-    <div style="display: flex; gap: 12px; margin-bottom: 18px; align-items: center; border-bottom: 2px solid var(--border-light); padding-bottom: 10px;">
-      <button type="button" id="tab-nav-generator" onclick="switchMainFeatureTab('generator')" style="padding: 9px 20px; font-size: 14px; font-weight: 700; border-radius: 8px; cursor: pointer; border: 1px solid var(--brand-primary); background: var(--brand-primary); color: white; display: inline-flex; align-items: center; gap: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); transition: all 0.2s;">
-        <span>📋</span> Question Paper Generator
+    <div class="feature-nav-bar">
+      <button type="button" id="tab-nav-generator" class="feature-nav-tab active" onclick="switchMainFeatureTab('generator')">
+        Question Paper Generator
       </button>
-      <button type="button" id="tab-nav-worksheets" onclick="switchMainFeatureTab('worksheets')" style="padding: 9px 20px; font-size: 14px; font-weight: 700; border-radius: 8px; cursor: pointer; border: 1px solid var(--border-light); background: var(--bg-surface); color: var(--text-primary); display: inline-flex; align-items: center; gap: 8px; transition: all 0.2s;">
-        <span>🎯</span> Student Performance & Personalized Worksheets
+      <button type="button" id="tab-nav-worksheets" class="feature-nav-tab" onclick="switchMainFeatureTab('worksheets')">
+        Student Performance &amp; Personalized Worksheets
       </button>
     </div>
 
@@ -1653,7 +2084,7 @@
 
               <div id="custom-syllabus-panel" style="display: none; margin-bottom: 16px;">
                 <div class="form-group">
-                  <label for="custom-saved-select" class="field-label">Saved Custom Syllabi</label>
+                  <label for="custom-saved-select" class="field-label">Saved Custom Syllabus</label>
                   <div style="display: flex; gap: 6px;">
                     <select id="custom-saved-select" class="form-control" onchange="onSavedSyllabusChange()">
                       <option value="">+ Create a new custom syllabus</option>
@@ -1666,6 +2097,10 @@
                   <div class="form-group">
                     <label for="custom-name-input" class="field-label">Syllabus Name</label>
                     <input type="text" id="custom-name-input" class="form-control" maxlength="200" placeholder="e.g. Term 1 Mathematics Syllabus">
+                  </div>
+                  <div class="form-group">
+                    <label for="custom-subject-input" class="field-label">Subject</label>
+                    <input type="text" id="custom-subject-input" class="form-control" maxlength="60" value="Mathematics" placeholder="Subject (e.g. Science, English, History)">
                   </div>
                   <div class="form-group">
                     <div class="segmented-control" id="custom-input-mode-group">
@@ -1708,6 +2143,10 @@
                   <option value="5" selected>Class 5</option>
                 </select>
               </div>
+              <div class="form-group" id="custom-grade-field" hidden>
+                <label for="custom-grade-input" class="field-label">Custom Class / Grade</label>
+                <input type="text" id="custom-grade-input" class="form-control" maxlength="80" placeholder="e.g. Semester 2" disabled>
+              </div>
 
               <!-- Examination Type Selector -->
               <div class="form-group" id="exam-type-group">
@@ -1731,6 +2170,18 @@
                   <button type="button" class="segmented-btn pill-btn active" data-val="medium">Medium</button>
                   <button type="button" class="segmented-btn pill-btn" data-val="hard">Hard</button>
                 </div>
+              </div>
+
+              <div class="form-group">
+                <label for="bloom-profile" class="field-label">Cognitive level (Bloom's)</label>
+                <select id="bloom-profile" class="form-control" aria-describedby="bloom-profile-hint">
+                  <option value="off">Off</option>
+                  <option value="foundation" data-difficulty="easy">Foundation</option>
+                  <option value="balanced" data-difficulty="medium">Balanced</option>
+                  <option value="application" data-difficulty="medium">Application-focused</option>
+                  <option value="higher_order" data-difficulty="hard">Higher-order</option>
+                </select>
+                <span id="bloom-profile-hint" class="field-hint">Difficulty is derived from Bloom's levels</span>
               </div>
 
               <!-- Question Types to Include -->
@@ -1918,6 +2369,7 @@
                     <span class="pill-badge ready">FAISS Grounded ✓</span>
                   </div>
                 </header>
+                <p id="paper-bloom-summary" class="paper-bloom-summary" hidden></p>
 
                 <!-- Student Details Strip (Shown in Student View) -->
                 <div class="student-info-bar" id="student-details-strip" style="display: none;">
@@ -1946,22 +2398,20 @@
 
     <!-- Personalized Worksheets Workspace -->
     <main class="workspace-grid" id="main-worksheets-workspace" style="display: none;">
-      <!-- Left Column: Performance Parameters & Controls -->
+      <!-- Left Column: Worksheet Parameters -->
       <section class="controls-col">
         <div class="panel-card">
           <div class="panel-header">
-            <h2 class="panel-title">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><path d="m4.93 4.93 4.24 4.24"></path><path d="m14.83 9.17 4.24-4.24"></path><path d="m14.83 14.83 4.24 4.24"></path><path d="m9.17 14.83-4.24 4.24"></path><circle cx="12" cy="12" r="4"></circle></svg>
-              Worksheet Parameters
-            </h2>
-            <p class="panel-subtitle">Select class, evaluation data, and worksheet scope</p>
+            <h2 class="panel-title">Worksheet Parameters</h2>
+            <p class="panel-subtitle">Configure class, evaluation source, and practice scope</p>
           </div>
 
           <div class="panel-body">
             <form id="worksheet-form" onsubmit="event.preventDefault(); generateWorksheets();">
 
+              <!-- 1. Student Class / Grade -->
               <div class="form-group">
-                <label for="ws-grade-select" class="field-label">Student Class / Grade</label>
+                <label for="ws-grade-select" class="field-label">1. Student Class / Grade</label>
                 <select id="ws-grade-select" class="form-control" onchange="onWorksheetGradeChange()">
                   <option value="5" selected>Class 5</option>
                   <option value="4">Class 4</option>
@@ -1971,55 +2421,75 @@
                 </select>
               </div>
 
+              <!-- 2. Assessment Reference / Exam -->
               <div class="form-group">
-                <label for="ws-assessment-title" class="field-label">Assessment Reference / Exam</label>
+                <label for="ws-assessment-title" class="field-label">2. Assessment Reference / Exam</label>
                 <input type="text" id="ws-assessment-title" class="form-control" value="Mid-Semester Diagnostic Assessment">
               </div>
 
+              <!-- 3. Number of Students -->
               <div class="form-group">
-                <label for="ws-qcount-input" class="field-label">Questions per Worksheet</label>
-                <input type="number" id="ws-qcount-input" class="form-control" value="10" min="3" max="30" required>
-                <span class="field-hint">Allocated: 50% Weak, 30% Needs Improvement, 15% Average, 5% Strong</span>
+                <label for="ws-student-count" class="field-label">3. Number of Students</label>
+                <input type="number" id="ws-student-count" class="form-control" value="3" min="1" max="10" required aria-describedby="ws-student-count-hint" onchange="fetchSimulatedProfiles(true)">
+                <span class="field-hint" id="ws-student-count-hint">One individualized worksheet is generated per student.</span>
               </div>
 
+              <!-- 4. Questions per Worksheet -->
+              <div class="form-group">
+                <label for="ws-qcount-input" class="field-label">4. Questions per Worksheet</label>
+                <input type="number" id="ws-qcount-input" class="form-control" value="10" min="3" max="30" required>
+              </div>
+
+              <!-- 5. Question Distribution -->
+              <div class="form-group">
+                <label class="field-label">5. Question Distribution</label>
+                <div class="ws-dist-grid">
+                  <div class="ws-dist-item"><span>Weak (&lt;40%)</span><strong>50%</strong></div>
+                  <div class="ws-dist-item"><span>Needs Impr. (40–59%)</span><strong>30%</strong></div>
+                  <div class="ws-dist-item"><span>Average (60–79%)</span><strong>15%</strong></div>
+                  <div class="ws-dist-item"><span>Strong (80–100%)</span><strong>5%</strong></div>
+                </div>
+              </div>
+
+              <!-- 6. Include Figure-Based Questions -->
               <div class="form-group">
                 <label style="display: inline-flex; align-items: center; gap: 8px; font-size: 13px; cursor: pointer; color: var(--text-primary);">
                   <input type="checkbox" id="ws-include-figures" checked>
-                  <span>Include Figure-Based Questions (Geometry & Visuals)</span>
+                  <span>Include Figure-Based Questions (Geometry &amp; Visuals)</span>
                 </label>
               </div>
 
-              <!-- Performance Mode: Simulated vs Manual -->
-              <div class="form-group" style="border-top: 1px solid var(--border-light); padding-top: 14px; margin-top: 14px;">
-                <label class="field-label">Performance Evaluation Source</label>
-                <div style="display: flex; flex-direction: column; gap: 8px; margin-bottom: 10px;">
+              <!-- 7. Performance Evaluation Source -->
+              <div class="form-group" style="border-top: 1px solid var(--border-light); padding-top: 12px; margin-top: 12px;">
+                <label class="field-label">7. Performance Evaluation Source</label>
+                <div style="display: flex; flex-direction: column; gap: 6px; margin-bottom: 8px;">
                   <label style="display: inline-flex; align-items: center; gap: 6px; font-size: 13px; cursor: pointer; color: var(--text-primary);">
                     <input type="radio" name="ws-perf-mode" value="simulated" id="ws-mode-simulated" checked onchange="onPerfModeChange()">
-                    <span><b>Simulated Performance (Demo Mode)</b></span>
+                    <span><strong>Simulated Performance (Demo Mode)</strong></span>
                   </label>
                   <label style="display: inline-flex; align-items: center; gap: 6px; font-size: 13px; cursor: pointer; color: var(--text-primary);">
                     <input type="radio" name="ws-perf-mode" value="manual" id="ws-mode-manual" onchange="onPerfModeChange()">
-                    <span><b>Manual Performance Entry</b></span>
+                    <span><strong>Manual Performance Entry</strong></span>
                   </label>
                 </div>
 
                 <!-- Simulation notice and regenerate button -->
-                <div id="sim-controls" style="background: #fffbeb; border: 1px solid #fde68a; border-radius: 6px; padding: 10px; margin-bottom: 12px;">
-                  <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px;">
-                    <span style="font-size: 11px; font-weight: 700; color: #b45309; text-transform: uppercase;">★ DEMO / SIMULATED DATA</span>
-                    <button type="button" class="btn-subtle" onclick="fetchSimulatedProfiles()" style="padding: 4px 10px; font-size: 11px; font-weight: 600;">
-                      🔄 Regenerate Sample Marks
+                <div id="sim-controls" class="ws-demo-banner">
+                  <div class="ws-demo-header">
+                    <span class="ws-demo-title">DEMO MODE – SIMULATED STUDENT PERFORMANCE</span>
+                    <button type="button" class="ws-action-btn" onclick="fetchSimulatedProfiles(false, true)" style="padding: 3px 9px; font-size: 11px;">
+                      Regenerate Sample Marks
                     </button>
                   </div>
-                  <p style="font-size: 11px; color: #92400e; margin: 4px 0 0 0;">
-                    Evaluation module integration ready. Using realistic simulated student profiles for demonstration.
+                  <p class="ws-demo-desc">
+                    These scores are sample data used to demonstrate personalized worksheet generation. They do not represent actual student assessment results.
                   </p>
                 </div>
 
                 <!-- Manual entry container (hidden by default) -->
-                <div id="manual-controls" style="display: none; background: var(--bg-surface); border: 1px solid var(--border-light); border-radius: 6px; padding: 10px; margin-bottom: 12px;">
-                  <p style="font-size: 12px; color: var(--text-secondary); margin: 0 0 8px 0;">
-                    Enter or adjust marks scored per chapter/topic (Maximum 20 marks each):
+                <div id="manual-controls" style="display: none; background: var(--bg-subtle); border: 1px solid var(--border-light); border-radius: var(--radius-sm); padding: 10px; margin-top: 8px;">
+                  <p style="font-size: 11.5px; color: var(--text-secondary); margin: 0 0 8px 0;">
+                    Enter marks obtained per topic for the selected student:
                   </p>
                   <div id="manual-topics-table" style="display: flex; flex-direction: column; gap: 6px; max-height: 180px; overflow-y: auto;">
                     <!-- Populated dynamically -->
@@ -2027,8 +2497,8 @@
                 </div>
               </div>
 
-              <!-- Submit button -->
-              <button type="submit" class="btn-generate-solid" id="btn-ws-generate" style="background: #2563eb;">
+              <!-- 8. Submit button -->
+              <button type="button" class="btn-generate-solid" id="btn-ws-generate" onclick="generateWorksheets()">
                 <span id="btn-ws-text">Generate Personalized Worksheets</span>
                 <div class="spinner-sm" id="btn-ws-spinner" style="display: none;"></div>
               </button>
@@ -2037,34 +2507,34 @@
         </div>
       </section>
 
-      <!-- Right Column: Student Performance Analysis Dashboard & Worksheet Output -->
+      <!-- Right Column: Student Performance Dashboard & Worksheet Output -->
       <section class="preview-col">
         <div class="results-panel">
 
           <!-- View Mode Toggle: Dashboard vs Generated Worksheets -->
-          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; border-bottom: 1px solid var(--border-light); padding-bottom: 10px; flex-wrap: wrap; gap: 10px;">
-            <div style="display: flex; gap: 8px;">
-              <button type="button" class="btn-subtle" id="ws-view-dash-btn" onclick="switchWsRightTab('dashboard')" style="background: #2563eb; color: white; font-weight: 600;">
-                📊 Student Performance Dashboard
+          <div class="ws-toolbar">
+            <div class="ws-tabs-group" role="tablist">
+              <button type="button" class="ws-tab-btn active" id="ws-view-dash-btn" onclick="switchWsRightTab('dashboard')">
+                Student Performance Dashboard
               </button>
-              <button type="button" class="btn-subtle" id="ws-view-sheet-btn" onclick="switchWsRightTab('worksheet')" style="font-weight: 600;">
-                📄 Worksheet Live Preview
+              <button type="button" class="ws-tab-btn" id="ws-view-sheet-btn" onclick="switchWsRightTab('worksheet')">
+                Worksheet Live Preview
               </button>
-              <button type="button" class="btn-subtle" id="ws-view-hist-btn" onclick="switchWsRightTab('history')" style="font-weight: 600;">
-                📁 Saved Worksheets (<span id="ws-history-count">0</span>)
+              <button type="button" class="ws-tab-btn" id="ws-view-hist-btn" onclick="switchWsRightTab('history')">
+                Saved Worksheets (<span id="ws-history-count">0</span>)
               </button>
             </div>
 
             <!-- Download Buttons (when worksheets active) -->
-            <div id="ws-action-buttons" style="display: none; gap: 8px;">
-              <button type="button" class="btn-subtle" onclick="downloadCurrentWsPdf(false)" style="color: #2563eb; font-weight: 600;">
-                📥 Student PDF
+            <div id="ws-action-buttons" class="ws-action-group" style="display: none;">
+              <button type="button" class="ws-action-btn primary" onclick="downloadCurrentWsPdf(false)">
+                Student PDF
               </button>
-              <button type="button" class="btn-subtle" onclick="downloadCurrentWsPdf(true)" style="color: #059669; font-weight: 600;">
-                🔑 Teacher Key PDF
+              <button type="button" class="ws-action-btn success" onclick="downloadCurrentWsPdf(true)">
+                Teacher Key PDF
               </button>
-              <button type="button" class="btn-subtle" onclick="downloadAllWsZip(false)" style="background: #f1f5f9; font-weight: 600;">
-                📦 All Worksheets (ZIP)
+              <button type="button" class="ws-action-btn" onclick="downloadAllWsZip(false)">
+                All Worksheets (ZIP)
               </button>
             </div>
           </div>
@@ -2072,38 +2542,44 @@
           <!-- Tab 1: Student Performance Dashboard -->
           <div id="ws-tab-dashboard">
             <!-- Student Selector Pill Row -->
-            <div style="display: flex; gap: 8px; margin-bottom: 14px; overflow-x: auto; padding-bottom: 6px;" id="ws-student-tabs">
+            <div class="ws-student-pills" id="ws-student-tabs">
               <!-- Rendered dynamically -->
             </div>
 
             <!-- Active Student Card & Topic Breakdown -->
-            <div id="ws-active-student-card" style="background: var(--bg-surface); border: 1px solid var(--border-light); border-radius: 8px; padding: 16px;">
-              <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border-light); padding-bottom: 10px; margin-bottom: 14px;">
+            <div id="ws-active-student-card" class="ws-dashboard-card">
+              <!-- A. Student Overview -->
+              <div class="ws-overview-header">
                 <div>
-                  <h3 id="ws-student-name" style="margin: 0; font-size: 16px; font-weight: 700; color: var(--text-primary);">Aarav Sharma</h3>
-                  <span id="ws-student-meta" style="font-size: 12px; color: var(--text-secondary);">Roll No: 101 | Class 5 | Profile: Struggles with Fractions</span>
+                  <h3 id="ws-student-name" class="ws-overview-name">Loading student...</h3>
+                  <div class="ws-overview-meta">
+                    <span id="ws-student-roll">Roll No: —</span>
+                    <span id="ws-student-grade">Class —</span>
+                  </div>
+                  <p id="ws-student-summary" class="ws-overview-summary"></p>
                 </div>
-                <div style="text-align: right;">
-                  <span style="font-size: 11px; text-transform: uppercase; color: var(--text-muted); font-weight: 600;">Overall Mastery</span>
-                  <div id="ws-overall-badge" style="font-size: 18px; font-weight: 800; color: #2563eb;">68.5%</div>
-                </div>
-              </div>
-
-              <!-- Strengths vs Areas Requiring Improvement -->
-              <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 18px;">
-                <div style="background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 6px; padding: 10px;">
-                  <div style="font-size: 12px; font-weight: 700; color: #166534; margin-bottom: 4px;">✓ Mastered Topics (Strengths)</div>
-                  <div id="ws-strengths-list" style="font-size: 12px; color: #15803d;">None recorded</div>
-                </div>
-                <div style="background: #fef2f2; border: 1px solid #fecaca; border-radius: 6px; padding: 10px;">
-                  <div style="font-size: 12px; font-weight: 700; color: #991b1b; margin-bottom: 4px;">⚠️ Areas Requiring Improvement (Focus Target)</div>
-                  <div id="ws-weakness-list" style="font-size: 12px; color: #b91c1c;">None recorded</div>
+                <div class="ws-mastery-box">
+                  <span class="ws-mastery-label">Overall Mastery</span>
+                  <div id="ws-overall-badge" class="ws-mastery-value">—</div>
+                  <span id="ws-overall-category" class="ws-category-pill"></span>
                 </div>
               </div>
 
-              <!-- Topic Mastery Progress Bars -->
-              <h4 style="font-size: 13px; font-weight: 700; margin: 0 0 10px 0; color: var(--text-primary);">Topic-Wise Performance & Question Target Allocation</h4>
-              <div id="ws-topic-bars-list" style="display: flex; flex-direction: column; gap: 10px;">
+              <!-- B. Performance Summary: Mastered Topics vs Areas Requiring Improvement -->
+              <div class="ws-summary-grid" id="ws-summary-grid">
+                <div class="ws-summary-card strong" id="ws-strengths-card">
+                  <div class="ws-summary-title">Mastered Topics</div>
+                  <div id="ws-strengths-list"></div>
+                </div>
+                <div class="ws-summary-card weak" id="ws-weakness-card">
+                  <div class="ws-summary-title">Areas Requiring Improvement</div>
+                  <div id="ws-weakness-list"></div>
+                </div>
+              </div>
+
+              <!-- C. Topic-Wise Performance -->
+              <h4 class="ws-topics-heading">Topic-Wise Performance</h4>
+              <div id="ws-topic-bars-list" class="ws-topics-list">
                 <!-- Populated dynamically -->
               </div>
             </div>
@@ -2112,23 +2588,25 @@
           <!-- Tab 2: Worksheet Live Preview -->
           <div id="ws-tab-worksheet" style="display: none;">
             <!-- Student Tabs for Generated Worksheets -->
-            <div style="display: flex; gap: 8px; margin-bottom: 12px; overflow-x: auto; padding-bottom: 6px;" id="ws-generated-tabs">
+            <div class="ws-student-pills" id="ws-generated-tabs">
               <!-- Rendered dynamically -->
             </div>
 
             <!-- View Mode Switch: Student Sheet vs Teacher Key -->
-            <div style="display: flex; gap: 10px; margin-bottom: 12px; align-items: center;">
+            <div style="display: flex; gap: 8px; margin-bottom: 12px; align-items: center; flex-wrap: wrap;">
               <span style="font-size: 12px; font-weight: 600; color: var(--text-secondary);">Preview Mode:</span>
-              <button type="button" id="btn-ws-mode-student" class="btn-subtle" onclick="toggleWsAnswerMode(false)" style="background: #2563eb; color: white; padding: 4px 12px; font-size: 12px;">
-                Student Practice Sheet (Questions & Workspace)
-              </button>
-              <button type="button" id="btn-ws-mode-teacher" class="btn-subtle" onclick="toggleWsAnswerMode(true)" style="padding: 4px 12px; font-size: 12px;">
-                Teacher Answer Key & Solutions
-              </button>
+              <div class="ws-tabs-group">
+                <button type="button" id="btn-ws-mode-student" class="ws-tab-btn active" onclick="toggleWsAnswerMode(false)">
+                  Student Practice Sheet
+                </button>
+                <button type="button" id="btn-ws-mode-teacher" class="ws-tab-btn" onclick="toggleWsAnswerMode(true)">
+                  Teacher Answer Key
+                </button>
+              </div>
             </div>
 
             <!-- Worksheet Document Preview Paper -->
-            <div id="ws-doc-preview" style="background: white; border: 1px solid var(--border-light); border-radius: 8px; padding: 24px; min-height: 450px;">
+            <div id="ws-doc-preview" style="background: white; border: 1px solid var(--border-light); border-radius: var(--radius-md); padding: 20px; min-height: 420px;">
               <div id="ws-preview-content">
                 <div style="text-align: center; color: var(--text-muted); padding: 40px;">
                   No personalized worksheet generated yet. Select a student and click <strong>Generate Personalized Worksheets</strong> on the left.
@@ -2139,8 +2617,8 @@
 
           <!-- Tab 3: Worksheet History -->
           <div id="ws-tab-history" style="display: none;">
-            <div style="background: var(--bg-surface); border: 1px solid var(--border-light); border-radius: 8px; padding: 16px;">
-              <h4 style="margin: 0 0 12px 0; font-size: 14px; font-weight: 700;">Previously Generated Worksheets</h4>
+            <div class="ws-dashboard-card">
+              <h4 class="ws-topics-heading" style="margin-bottom: 10px;">Previously Generated Worksheets</h4>
               <div id="ws-history-table-container">
                 <p style="font-size: 12px; color: var(--text-muted); text-align: center; padding: 20px;">No worksheets saved yet.</p>
               </div>
@@ -2197,6 +2675,13 @@
     function updateCurriculumDescription() {
       const gradeSelect = document.getElementById('grade-select');
       const gradeVal = gradeSelect ? gradeSelect.value : '5';
+      const showCustomGrade = syllabusMode === 'custom' && gradeVal === 'custom';
+      const customGrade = document.getElementById('custom-grade-input');
+      document.getElementById('custom-grade-field').hidden = !showCustomGrade;
+      customGrade.disabled = !showCustomGrade;
+      customGrade.required = showCustomGrade;
+      if (syllabusMode === 'custom') return;
+
       const gradeNum = parseInt(gradeVal, 10);
       const examSelect = document.getElementById('exam-type-select');
       const examType = examSelect ? examSelect.value : 'final';
@@ -2281,12 +2766,20 @@
     }
 
     // Difficulty buttons event handling
+    const bloomProfile = document.getElementById('bloom-profile');
     document.querySelectorAll('.pill-btn').forEach(btn => {
       btn.addEventListener('click', () => {
-        document.querySelectorAll('.pill-btn').forEach(b => b.classList.remove('active'));
+        const bloomEnabled = bloomProfile.value !== 'off';
+        if (bloomEnabled && !btn.closest('#difficulty-group')) return;
+        const difficultyPills = bloomEnabled ? '#difficulty-group .pill-btn' : '.pill-btn';
+        document.querySelectorAll(difficultyPills).forEach(b => b.classList.remove('active'));
         btn.classList.add('active');
         selectedDifficulty = btn.dataset.val;
       });
+    });
+    bloomProfile.addEventListener('change', () => {
+      const difficulty = bloomProfile.selectedOptions[0]?.dataset.difficulty;
+      if (difficulty) document.querySelector(`#difficulty-group [data-val="${difficulty}"]`)?.click();
     });
 
     // Toast Notification utility
@@ -2390,11 +2883,12 @@
     document.getElementById('generate-form').addEventListener('submit', async (e) => {
       e.preventDefault();
 
-      const gradeVal = document.getElementById('grade-select').value;
+      const grade = getPaperGrade();
+      if (!grade) return;
       const examTypeSelect = document.getElementById('exam-type-select');
       const examType = (syllabusMode === 'custom' || !examTypeSelect) ? 'final' : examTypeSelect.value;
 
-      if (gradeVal === '1' && examType === 'prerequisite') {
+      if (grade.grade === '1' && examType === 'prerequisite') {
         showToast('Prerequisite Examination is not available for Class 1 (requires previous class curriculum).', true);
         return;
       }
@@ -2406,14 +2900,14 @@
       }
 
       const payload = {
-        grade: gradeVal,
-        academic_grade: `Class ${gradeVal}`,
+        ...grade,
         exam_type: examType,
         difficulty: selectedDifficulty,
+        bloom_profile: bloomProfile.value,
         question_types: qtypes,
         num_questions: parseInt(document.getElementById('count-input').value, 10),
         total_marks: parseInt(document.getElementById('marks-input').value, 10),
-        subject: 'Mathematics',
+        subject: syllabusMode === 'custom' && customSyllabus?.subject ? customSyllabus.subject : 'Mathematics',
         include_figure_questions: document.getElementById('figures-checkbox') ? document.getElementById('figures-checkbox').checked : true,
       };
 
@@ -2421,6 +2915,10 @@
       if (syllabusMode === 'custom') {
         if (!customSyllabus) {
           showToast('Extract or choose a custom syllabus first.', true);
+          return;
+        }
+        if (customSyllabus.syllabus_id !== document.getElementById('custom-saved-select').value) {
+          showToast('Wait for the selected syllabus to load.', true);
           return;
         }
         const sel = getCustomSelection();
@@ -2481,6 +2979,7 @@
         if (studentsList.length > 0) {
           payload.students = studentsList;
           payload.generation_mode = 'individual';
+          if (studentsList.length > 4) payload.unique_paper_mode = 'combination';
         }
       }
 
@@ -2489,14 +2988,25 @@
       const btnSpinner = document.getElementById('btn-spinner');
 
       btn.disabled = true;
-      btnText.textContent = 'Generating with Gemini...';
+      const startTs = Date.now();
+      const targetLabel = numSets > 1 ? `${numSets} papers` : 'paper';
+      btnText.textContent = `Generating ${targetLabel}... (0s)`;
       btnSpinner.style.display = 'block';
+      const progressTimer = setInterval(() => {
+        const secs = Math.floor((Date.now() - startTs) / 1000);
+        const stage = secs < 10 ? 'Retrieving syllabus' : 'Generating & verifying';
+        btnText.textContent = `${stage} ${targetLabel}... (${secs}s)`;
+      }, 1000);
+
+      const controller = new AbortController();
+      const fetchTimeout = setTimeout(() => controller.abort(), 480000);
 
       try {
         const res = await fetch(endpoint, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(payload),
+          signal: controller.signal,
         });
 
         if (!res.ok) {
@@ -2505,10 +3015,15 @@
         }
 
         const data = await res.json();
-        if (numSets > 1 || (data.papers && data.papers.length > 1)) {
+        if (Array.isArray(data.papers) && data.papers.length > 0) {
           currentBatch = { batchId: data.batch_id, papers: data.papers };
           currentPaper = data.papers[0];
-          renderSetsBar(data.papers, data.batch_id, data.warnings || []);
+          const warnings = data.warnings || [];
+          if (data.papers.length > 1 || numSets > 1) {
+            renderSetsBar(data.papers, data.batch_id, payload.unique_paper_mode === 'combination' ? warnings.slice(0, 1) : warnings);
+          } else {
+            hideSetsBar();
+          }
           renderPaper(currentPaper);
           const n = data.papers.length;
           const isStudentMode = data.generation_mode === 'individual' || data.papers.some(p => p.student_name);
@@ -2521,12 +3036,17 @@
           hideSetsBar();
           currentPaper = data;
           renderPaper(currentPaper);
-          showToast('Question paper generated successfully!');
+          showToast(data.warnings?.[0] || 'Question paper generated successfully!');
         }
         loadPapers();
       } catch (err) {
-        showToast(err.message, true);
+        const msg = err.name === 'AbortError'
+          ? 'Generation timed out after 8 minutes. Try fewer sets or widen the syllabus selection.'
+          : (err.message || 'Network error while generating papers.');
+        showToast(msg, true);
       } finally {
+        clearInterval(progressTimer);
+        clearTimeout(fetchTimeout);
         btn.disabled = false;
         btnText.textContent = 'Generate Question Paper';
         btnSpinner.style.display = 'none';
@@ -2546,14 +3066,22 @@
       const examTypeDisplay = examNames[paper.exam_type] || 'Final Examination';
       const academicClass = paper.academic_grade || paper.grade;
       const curriculumClass = paper.curriculum_grade || paper.grade;
+      const customSubject = paper.custom_syllabus_id ? paper.subject : '';
+      const curriculumSubject = customSubject?.trim() && !/math/i.test(customSubject) ? customSubject : 'Mathematics';
 
       document.getElementById('paper-title').textContent = (paper.title || 'Mathematics Assessment').toUpperCase();
       document.getElementById('badge-exam-type').textContent = examTypeDisplay;
-      document.getElementById('badge-grade').textContent = `Class ${academicClass}`;
-      document.getElementById('badge-curriculum').textContent = `Curriculum: Class ${curriculumClass} Mathematics`;
+      document.getElementById('badge-grade').textContent = paper.custom_grade_label || `Class ${academicClass}`;
+      document.getElementById('badge-curriculum').textContent = `Curriculum: ${paper.custom_grade_label || `Class ${curriculumClass}`} ${curriculumSubject}`;
       document.getElementById('badge-scope').textContent = `Scope: ${paper.syllabus_scope || (paper.exam_type === 'midterm' ? 'First Half of Syllabus' : 'Full Syllabus')}`;
       document.getElementById('badge-diff').textContent = (paper.difficulty || 'MEDIUM').toUpperCase();
       document.getElementById('badge-counts').textContent = `${paper.num_questions} Questions • ${paper.total_marks} Marks`;
+      const bloomSummary = document.getElementById('paper-bloom-summary');
+      bloomSummary.hidden = !paper.bloom_summary;
+      bloomSummary.textContent = Object.entries(paper.bloom_summary || {})
+        .filter(([, count]) => count > 0)
+        .map(([level, count]) => `${level[0].toUpperCase() + level.slice(1)} ${count}`)
+        .join(' · ');
 
       const stripName = document.getElementById('strip-student-name');
       const stripRoll = document.getElementById('strip-student-roll');
@@ -2722,9 +3250,11 @@
 
       block.innerHTML = `
         <div class="q-head-line">
-          <div class="q-number-bold">
+          <div class="q-number-bold${q.bloom_level ? ' with-bloom' : ''}">
             <span>Q${qNum}.</span>
-            <span class="q-type-pill">${escapeHtml(q.question_type.replace('_', ' '))}</span>
+            <span class="q-type-pill">${escapeHtml(q.question_type.replace('_', ' '))}</span>${q.bloom_level
+              ? `<span class="q-type-pill" title="Question difficulty">${escapeHtml(q.difficulty)}</span><span class="q-type-pill bloom-level-pill" title="Bloom's level">${escapeHtml(q.bloom_level)}</span>`
+              : ''}
             ${q.chapter ? `<span class="q-chapter-pill" style="font-size:11px; color:var(--text-muted); background:var(--bg-subtle); padding:2px 8px; border-radius:4px; margin-left:6px; border:1px solid var(--border-light); font-weight:500;">${escapeHtml(q.chapter)}</span>` : ''}
           </div>
           <span class="q-marks-tag">[${q.marks} Mark${q.marks > 1 ? 's' : ''}]</span>
@@ -2973,6 +3503,7 @@
     // Custom syllabus: mode switch, upload/manual entry, selection, save & reuse
     // -------------------------------------------------------------------------
     function setSyllabusMode(mode) {
+      const returningToCustom = syllabusMode !== 'custom' && mode === 'custom';
       syllabusMode = mode;
       document.querySelectorAll('#syllabus-mode-group .segmented-btn').forEach(b => {
         b.classList.toggle('active', b.dataset.mode === mode);
@@ -2982,6 +3513,7 @@
       document.getElementById('exam-type-group').style.display = isCustom ? 'none' : 'block';
       syncGradeOptions(isCustom);
       if (isCustom) {
+        if (returningToCustom && customSyllabus) restoreSyllabusGrade(customSyllabus);
         loadCustomSyllabi();
       }
     }
@@ -2989,19 +3521,47 @@
     // Predefined textbooks exist for Classes 1-5; custom syllabi may target other classes
     function syncGradeOptions(isCustom) {
       const sel = document.getElementById('grade-select');
-      const extra = [6, 7, 8, 9, 10];
+      const previousGrade = sel.value;
+      const extra = [6, 7, 8, 9, 10, 'custom'];
       sel.querySelectorAll('option[data-custom-only]').forEach(o => o.remove());
       if (isCustom) {
         extra.forEach(n => {
           const o = document.createElement('option');
           o.value = String(n);
-          o.textContent = `Class ${n}`;
+          o.textContent = n === 'custom' ? 'Custom' : `Class ${n}`;
           o.setAttribute('data-custom-only', '1');
           sel.appendChild(o);
         });
-      } else if (parseInt(sel.value, 10) > 5 || !sel.value) {
-        sel.value = '5';
       }
+      sel.value = Array.from(sel.options).some(option => option.value === previousGrade) ? previousGrade : '5';
+      updateCurriculumDescription();
+    }
+
+    function getPaperGrade() {
+      const selection = document.getElementById('grade-select').value;
+      if (selection !== 'custom') return {grade: selection, academic_grade: `Class ${selection}`};
+
+      const input = document.getElementById('custom-grade-input');
+      const label = input.value.trim();
+      if (!label) {
+        showToast('Enter the class or grade to print on the paper.', true);
+        input.focus();
+        return null;
+      }
+      return {grade: label, academic_grade: label, custom_grade_label: label};
+    }
+
+    function restoreSyllabusGrade(syllabus) {
+      const select = document.getElementById('grade-select');
+      const savedGrade = syllabus.grade?.trim();
+      const gradeNumber = savedGrade?.match(/^(?:(?:class|grade)\s*)?(\d+)(?:st|nd|rd|th)?$/i)?.[1];
+      if (!syllabus.custom_grade_label && Array.from(select.options).some(option => option.value === gradeNumber)) {
+        select.value = gradeNumber;
+      } else if (syllabus.custom_grade_label || savedGrade) {
+        select.value = 'custom';
+        document.getElementById('custom-grade-input').value = syllabus.custom_grade_label || savedGrade;
+      }
+      updateCurriculumDescription();
     }
 
     function setCustomInputMode(mode) {
@@ -3013,33 +3573,54 @@
       document.getElementById('custom-text-wrap').style.display = mode === 'text' ? 'block' : 'none';
     }
 
-    async function loadCustomSyllabi(selectId) {
+    function appendCustomSyllabusOption(select, syllabus) {
+      const option = document.createElement('option');
+      const chapterCount = syllabus.num_chapters ?? syllabus.chapters.length;
+      const topicCount = syllabus.num_topics ?? syllabus.chapters.reduce((count, chapter) => count + chapter.topics.length, 0);
+      option.value = syllabus.syllabus_id;
+      option.textContent = `${syllabus.name} (${chapterCount} ch · ${topicCount} topics)`;
+      select.appendChild(option);
+    }
+
+    function selectCustomSyllabus(syllabus) {
+      const select = document.getElementById('custom-saved-select');
+      const id = syllabus?.syllabus_id || '';
+      if (syllabus && !Array.from(select.options).some(option => option.value === id)) {
+        appendCustomSyllabusOption(select, syllabus);
+      }
+      select.value = id;
+      customSyllabus = syllabus;
+      document.getElementById('custom-delete-btn').style.display = syllabus ? 'inline-flex' : 'none';
+      document.getElementById('custom-new-box').style.display = syllabus ? 'none' : 'block';
+      renderCustomSelection();
+    }
+
+    async function loadCustomSyllabi() {
       const sel = document.getElementById('custom-saved-select');
       try {
         const res = await fetch('/syllabi/custom');
         if (!res.ok) throw new Error('Failed to load saved syllabi');
         const list = await res.json();
-        sel.innerHTML = '<option value="">+ Create a new custom syllabus</option>';
-        list.forEach(s => {
-          const o = document.createElement('option');
-          o.value = s.syllabus_id;
-          o.textContent = `${s.name} (${s.num_chapters} ch · ${s.num_topics} topics)`;
-          sel.appendChild(o);
-        });
-        if (selectId) sel.value = selectId;
+        const selectedId = sel.value;
+        sel.options.length = 1;
+        list.forEach(syllabus => appendCustomSyllabusOption(sel, syllabus));
+        if (list.some(syllabus => syllabus.syllabus_id === selectedId)) {
+          sel.value = selectedId;
+        } else if (customSyllabus?.syllabus_id === selectedId) {
+          appendCustomSyllabusOption(sel, customSyllabus);
+          sel.value = selectedId;
+        }
       } catch (err) {
         showToast(err.message, true);
       }
     }
 
     async function onSavedSyllabusChange() {
-      const id = document.getElementById('custom-saved-select').value;
-      const delBtn = document.getElementById('custom-delete-btn');
+      const select = document.getElementById('custom-saved-select');
+      const id = select.value;
       if (!id) {
-        customSyllabus = null;
-        delBtn.style.display = 'none';
-        document.getElementById('custom-new-box').style.display = 'block';
-        document.getElementById('custom-selection-box').style.display = 'none';
+        selectCustomSyllabus(null);
+        document.getElementById('custom-name-input').focus();
         return;
       }
       try {
@@ -3048,16 +3629,13 @@
           const err = await res.json().catch(() => ({}));
           throw new Error(formatApiError(err.detail) || 'Could not load syllabus');
         }
-        customSyllabus = await res.json();
-        delBtn.style.display = 'inline-flex';
-        document.getElementById('custom-new-box').style.display = 'none';
-        if (customSyllabus.grade) {
-          const g = String(customSyllabus.grade).replace(/\D/g, '');
-          const gs = document.getElementById('grade-select');
-          if (g && Array.from(gs.options).some(o => o.value === g)) gs.value = g;
-        }
-        renderCustomSelection();
+        const syllabus = await res.json();
+        if (select.value !== id) return;
+        selectCustomSyllabus(syllabus);
+        if (syllabusMode === 'custom') restoreSyllabusGrade(syllabus);
       } catch (err) {
+        if (select.value !== id) return;
+        selectCustomSyllabus(customSyllabus);
         showToast(err.message, true);
       }
     }
@@ -3065,11 +3643,14 @@
     async function extractCustomSyllabus() {
       const name = document.getElementById('custom-name-input').value.trim();
       if (!name) { showToast('Please enter a name for the custom syllabus.', true); return; }
+      const grade = getPaperGrade();
+      if (!grade) return;
 
       const fd = new FormData();
       fd.append('name', name);
-      fd.append('subject', 'Mathematics');
-      fd.append('grade', document.getElementById('grade-select').value);
+      fd.append('subject', (document.getElementById('custom-subject-input').value || 'Mathematics').trim());
+      fd.append('grade', grade.grade);
+      if (grade.custom_grade_label) fd.append('custom_grade_label', grade.custom_grade_label);
       if (customInputMode === 'file') {
         const f = document.getElementById('custom-file-input').files[0];
         if (!f) { showToast('Choose a PDF or DOCX file to upload.', true); return; }
@@ -3090,14 +3671,11 @@
           const err = await res.json().catch(() => ({}));
           throw new Error(formatApiError(err.detail) || 'Syllabus extraction failed');
         }
-        customSyllabus = await res.json();
+        selectCustomSyllabus(await res.json());
         document.getElementById('custom-name-input').value = '';
+        document.getElementById('custom-subject-input').value = 'Mathematics';
         document.getElementById('custom-text-input').value = '';
         document.getElementById('custom-file-input').value = '';
-        await loadCustomSyllabi(customSyllabus.syllabus_id);
-        document.getElementById('custom-delete-btn').style.display = 'inline-flex';
-        document.getElementById('custom-new-box').style.display = 'none';
-        renderCustomSelection();
         showToast('Syllabus saved. Select the chapters and topics to include.');
       } catch (err) {
         showToast(err.message, true);
@@ -3135,8 +3713,8 @@
         cb.addEventListener('change', () => {
           const ci = cb.dataset.ch;
           list.querySelectorAll(`.custom-topic-cb[data-ch="${ci}"]`).forEach(t => {
+            t.checked = cb.checked;
             t.disabled = !cb.checked;
-            if (cb.checked) t.checked = true;
           });
           updateCustomSummary();
         });
@@ -3188,12 +3766,14 @@
     async function deleteCustomSyllabus() {
       if (!customSyllabus) return;
       if (!confirm(`Delete saved syllabus "${customSyllabus.name}"? This cannot be undone.`)) return;
+      const id = customSyllabus.syllabus_id;
       try {
-        const res = await fetch(`/syllabi/custom/${encodeURIComponent(customSyllabus.syllabus_id)}`, { method: 'DELETE' });
+        const res = await fetch(`/syllabi/custom/${encodeURIComponent(id)}`, { method: 'DELETE' });
         if (!res.ok) throw new Error('Delete failed');
-        customSyllabus = null;
+        if (document.getElementById('custom-saved-select').value === id) {
+          selectCustomSyllabus(null);
+        }
         await loadCustomSyllabi();
-        await onSavedSyllabusChange();
         showToast('Custom syllabus deleted.');
       } catch (err) {
         showToast(err.message, true);
@@ -3205,10 +3785,46 @@
     // =========================================================================
 
     let currentSimulatedProfiles = [];
+    let worksheetProfilesRequest = null;
     let currentSelectedStudentIdx = 0;
     let currentGeneratedWorksheets = [];
     let currentSelectedWsIdx = 0;
     let currentWsShowAnswers = false;
+
+    const WS_CATEGORY_META = {
+      weak: {
+        label: 'Weak (<40%)',
+        shortLabel: 'Weak',
+        action: 'Focused Practice',
+        color: '#dc2626',
+        bg: '#fef2f2',
+      },
+      needs_improvement: {
+        label: 'Needs Improvement (40–59%)',
+        shortLabel: 'Needs Improvement',
+        action: 'Focused Practice',
+        color: '#d97706',
+        bg: '#fffbeb',
+      },
+      average: {
+        label: 'Average (60–79%)',
+        shortLabel: 'Average',
+        action: 'Revision',
+        color: '#2563eb',
+        bg: '#eff6ff',
+      },
+      strong: {
+        label: 'Strong (80–100%)',
+        shortLabel: 'Strong',
+        action: 'Extension Challenge',
+        color: '#16a34a',
+        bg: '#ecfdf5',
+      },
+    };
+
+    function getWsCategoryMeta(category) {
+      return WS_CATEGORY_META[category] || WS_CATEGORY_META.average;
+    }
 
     function switchMainFeatureTab(tab) {
       const genWorkspace = document.getElementById('main-generator-workspace');
@@ -3216,29 +3832,15 @@
       const tabGen = document.getElementById('tab-nav-generator');
       const tabWs = document.getElementById('tab-nav-worksheets');
 
-      if (tab === 'generator') {
-        genWorkspace.style.display = '';
-        wsWorkspace.style.display = 'none';
-        tabGen.style.background = 'var(--brand-primary)';
-        tabGen.style.color = 'white';
-        tabGen.style.borderColor = 'var(--brand-primary)';
-        tabWs.style.background = 'var(--bg-surface)';
-        tabWs.style.color = 'var(--text-primary)';
-        tabWs.style.borderColor = 'var(--border-light)';
-      } else {
-        genWorkspace.style.display = 'none';
-        wsWorkspace.style.display = '';
-        tabWs.style.background = '#2563eb';
-        tabWs.style.color = 'white';
-        tabWs.style.borderColor = '#2563eb';
-        tabGen.style.background = 'var(--bg-surface)';
-        tabGen.style.color = 'var(--text-primary)';
-        tabGen.style.borderColor = 'var(--border-light)';
+      const isGen = tab === 'generator';
+      genWorkspace.style.display = isGen ? '' : 'none';
+      wsWorkspace.style.display = isGen ? 'none' : '';
+      tabGen.classList.toggle('active', isGen);
+      tabWs.classList.toggle('active', !isGen);
 
-        if (!currentSimulatedProfiles || currentSimulatedProfiles.length === 0) {
-          fetchSimulatedProfiles();
-          loadWorksheetHistory();
-        }
+      if (!isGen && (!currentSimulatedProfiles || currentSimulatedProfiles.length === 0)) {
+        fetchSimulatedProfiles();
+        loadWorksheetHistory();
       }
     }
 
@@ -3255,12 +3857,9 @@
       tabSheet.style.display = tab === 'worksheet' ? 'block' : 'none';
       tabHist.style.display = tab === 'history' ? 'block' : 'none';
 
-      btnDash.style.background = tab === 'dashboard' ? '#2563eb' : '';
-      btnDash.style.color = tab === 'dashboard' ? 'white' : '';
-      btnSheet.style.background = tab === 'worksheet' ? '#2563eb' : '';
-      btnSheet.style.color = tab === 'worksheet' ? 'white' : '';
-      btnHist.style.background = tab === 'history' ? '#2563eb' : '';
-      btnHist.style.color = tab === 'history' ? 'white' : '';
+      btnDash.classList.toggle('active', tab === 'dashboard');
+      btnSheet.classList.toggle('active', tab === 'worksheet');
+      btnHist.classList.toggle('active', tab === 'history');
 
       actions.style.display = (tab === 'worksheet' && currentGeneratedWorksheets.length > 0) ? 'flex' : 'none';
 
@@ -3285,103 +3884,140 @@
       }
     }
 
-    async function fetchSimulatedProfiles() {
-      const grade = document.getElementById('ws-grade-select')?.value || '5';
-      const title = document.getElementById('ws-assessment-title')?.value || 'Mid-Semester Diagnostic Assessment';
+    async function fetchSimulatedProfiles(preserveExisting = false, regenerate = false) {
+      const grade = document.getElementById('ws-grade-select').value;
+      const countInput = document.getElementById('ws-student-count');
+      if (!countInput.checkValidity()) return;
+
+      const count = countInput.valueAsNumber;
+      const existing = (!regenerate && preserveExisting && currentSimulatedProfiles[0]?.grade === grade)
+        ? currentSimulatedProfiles
+        : [];
+      worksheetProfilesRequest?.abort();
+      const request = new AbortController();
+      worksheetProfilesRequest = request;
       try {
-        const res = await fetch(`/worksheets/simulated-performance?grade=${grade}&count=3`);
-        if (!res.ok) throw new Error('Failed to fetch simulated profiles');
-        currentSimulatedProfiles = await res.json();
-        renderStudentPerformanceDashboard(0);
+        if (existing.length < count) {
+          const seedParam = regenerate ? `&seed=${Date.now()}` : '';
+          const res = await fetch(`/worksheets/simulated-performance?grade=${grade}&count=${count}${seedParam}`, {signal: request.signal});
+          if (!res.ok) throw new Error('Failed to fetch simulated profiles');
+          const profiles = await res.json();
+          if (request.signal.aborted) return;
+          if (profiles.length !== count) throw new Error(`Expected ${count} student profiles`);
+          currentSimulatedProfiles = [...existing, ...profiles.slice(existing.length)];
+        }
+        renderStudentPerformanceDashboard(preserveExisting ? currentSelectedStudentIdx : 0);
+        if (document.getElementById('ws-mode-manual').checked) renderManualTopicsEditor();
       } catch (err) {
-        showToast('Failed to load performance profiles: ' + err.message, 'error');
+        if (!request.signal.aborted) showToast('Failed to load performance profiles: ' + err.message, true);
+      } finally {
+        if (worksheetProfilesRequest === request) worksheetProfilesRequest = null;
       }
     }
 
     function renderStudentPerformanceDashboard(idx) {
-      if (!currentSimulatedProfiles || currentSimulatedProfiles.length === 0) return;
-      currentSelectedStudentIdx = idx >= 0 && idx < currentSimulatedProfiles.length ? idx : 0;
-      const prof = currentSimulatedProfiles[currentSelectedStudentIdx];
+      const count = document.getElementById('ws-student-count').valueAsNumber;
+      const profiles = currentSimulatedProfiles.slice(0, count);
+      if (profiles.length === 0) return;
+      currentSelectedStudentIdx = idx >= 0 && idx < profiles.length ? idx : 0;
+      const prof = profiles[currentSelectedStudentIdx];
 
       // 1. Render student selector tabs
       const tabsEl = document.getElementById('ws-student-tabs');
       tabsEl.innerHTML = '';
-      currentSimulatedProfiles.forEach((p, i) => {
+      profiles.forEach((p, i) => {
         const btn = document.createElement('button');
         btn.type = 'button';
-        btn.className = 'btn-subtle';
-        btn.style.padding = '6px 14px';
-        btn.style.fontSize = '12px';
-        btn.style.fontWeight = '600';
-        btn.style.borderRadius = '20px';
-        btn.style.whiteSpace = 'nowrap';
-        if (i === currentSelectedStudentIdx) {
-          btn.style.background = '#2563eb';
-          btn.style.color = 'white';
-        } else {
-          btn.style.background = 'var(--bg-surface)';
-          btn.style.color = 'var(--text-secondary)';
-        }
-        btn.textContent = `👤 ${p.student_name} (${p.roll_number || '10' + (i+1)})`;
-        btn.onclick = () => renderStudentPerformanceDashboard(i);
+        btn.className = `ws-student-pill${i === currentSelectedStudentIdx ? ' active' : ''}`;
+        btn.textContent = `${p.student_name} (${p.roll_number || '10' + (i + 1)})`;
+        btn.onclick = () => {
+          renderStudentPerformanceDashboard(i);
+          if (document.getElementById('ws-mode-manual').checked) renderManualTopicsEditor();
+        };
         tabsEl.appendChild(btn);
       });
 
-      // 2. Active student info header
-      document.getElementById('ws-student-name').textContent = prof.student_name;
-      document.getElementById('ws-student-meta').textContent =
-        `Roll No: ${prof.roll_number || 'N/A'} | Class ${prof.grade} | ${prof.simulation_label || 'Performance Evaluation'}`;
-      document.getElementById('ws-overall-badge').textContent = `${prof.overall_percentage}%`;
+      // 2. Active Student Overview (strictly derived from backend-computed fields)
+      const hasScores = Array.isArray(prof.topic_scores) && prof.topic_scores.length > 0;
+      const overallMeta = getWsCategoryMeta(prof.overall_category);
 
-      // 3. Strengths vs Weaknesses
+      document.getElementById('ws-student-name').textContent = prof.student_name;
+      document.getElementById('ws-student-roll').textContent = `Roll No: ${prof.roll_number || 'N/A'}`;
+      document.getElementById('ws-student-grade').textContent = `Class ${prof.grade}`;
+      document.getElementById('ws-student-summary').textContent = prof.performance_summary || prof.simulation_label || '';
+
+      const overallBadge = document.getElementById('ws-overall-badge');
+      const overallCatEl = document.getElementById('ws-overall-category');
+      if (hasScores) {
+        overallBadge.textContent = `${prof.overall_percentage}%`;
+        overallBadge.style.color = overallMeta.color;
+        overallCatEl.textContent = overallMeta.shortLabel;
+        overallCatEl.style.background = overallMeta.bg;
+        overallCatEl.style.color = overallMeta.color;
+        overallCatEl.style.display = 'inline-block';
+      } else {
+        overallBadge.textContent = '—';
+        overallBadge.style.color = 'var(--text-muted)';
+        overallCatEl.style.display = 'none';
+      }
+
+      // 3. Performance Summary: Mastered Topics vs Areas Requiring Improvement
+      const summaryGrid = document.getElementById('ws-summary-grid');
+      const strCard = document.getElementById('ws-strengths-card');
+      const weakCard = document.getElementById('ws-weakness-card');
       const strList = document.getElementById('ws-strengths-list');
       const weakList = document.getElementById('ws-weakness-list');
-      strList.innerHTML = prof.strengths && prof.strengths.length
-        ? prof.strengths.map(s => `<span style="display: inline-block; background: #dcfce7; color: #15803d; padding: 2px 8px; border-radius: 4px; margin: 2px; font-weight: 600;">✓ ${escapeHtml(s)}</span>`).join('')
-        : '<em>No areas above 80% recorded</em>';
-      weakList.innerHTML = prof.areas_for_improvement && prof.areas_for_improvement.length
-        ? prof.areas_for_improvement.map(w => `<span style="display: inline-block; background: #fee2e2; color: #b91c1c; padding: 2px 8px; border-radius: 4px; margin: 2px; font-weight: 600;">⚠️ ${escapeHtml(w)}</span>`).join('')
-        : '<em>All topics at or above average mastery</em>';
 
-      // 4. Topic-Wise Progress Bars
+      const strengths = prof.strengths || [];
+      const weaknesses = prof.areas_for_improvement || [];
+
+      if (strengths.length > 0) {
+        strCard.style.display = '';
+        strList.innerHTML = strengths
+          .map(s => `<span class="ws-topic-chip strong">${escapeHtml(s)}</span>`)
+          .join('');
+        summaryGrid.style.gridTemplateColumns = '';
+      } else {
+        // Do not display an empty success panel when no mastered topics exist
+        strCard.style.display = 'none';
+        strList.innerHTML = '';
+        summaryGrid.style.gridTemplateColumns = '1fr';
+      }
+
+      if (weaknesses.length > 0) {
+        weakCard.className = 'ws-summary-card weak';
+        weakList.innerHTML = weaknesses
+          .map(w => `<span class="ws-topic-chip weak">${escapeHtml(w)}</span>`)
+          .join('');
+      } else {
+        weakCard.className = 'ws-summary-card neutral';
+        weakList.innerHTML = '<span style="font-size: 12px; color: var(--text-secondary);">No major improvement areas identified.</span>';
+      }
+
+      // 4. Topic-Wise Performance Progress Bars
       const barsList = document.getElementById('ws-topic-bars-list');
       barsList.innerHTML = '';
-      (prof.topic_scores || []).forEach(ts => {
-        let barColor = '#ef4444';
-        let catLabel = 'Weak (<40%)';
-        let targetText = '🎯 High Target (50% Allocation)';
-        if (ts.category === 'needs_improvement') {
-          barColor = '#f59e0b';
-          catLabel = 'Needs Improvement (40-59%)';
-          targetText = '🎯 Moderate Focus (30% Allocation)';
-        } else if (ts.category === 'average') {
-          barColor = '#3b82f6';
-          catLabel = 'Average (60-79%)';
-          targetText = 'Revision (15% Allocation)';
-        } else if (ts.category === 'strong') {
-          barColor = '#10b981';
-          catLabel = 'Strong (80-100%)';
-          targetText = 'Extension Challenge (5% Allocation)';
-        }
+      if (!hasScores) {
+        barsList.innerHTML = '<p style="font-size: 12px; color: var(--text-muted); margin: 8px 0;">No topic-wise assessment scores available for this student.</p>';
+        return;
+      }
 
+      prof.topic_scores.forEach(ts => {
+        const meta = getWsCategoryMeta(ts.category);
         const row = document.createElement('div');
-        row.style.background = 'var(--bg-main)';
-        row.style.border = '1px solid var(--border-light)';
-        row.style.borderRadius = '6px';
-        row.style.padding = '8px 12px';
-
+        row.className = 'ws-topic-row';
         row.innerHTML = `
-          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
-            <span style="font-weight: 600; font-size: 13px; color: var(--text-primary);">${escapeHtml(ts.topic)}</span>
-            <div style="font-size: 11px;">
-              <span style="font-weight: 700; color: ${barColor}; margin-right: 8px;">${ts.marks_obtained} / ${ts.max_marks} (${ts.percentage}%)</span>
-              <span style="background: ${barColor}20; color: ${barColor}; padding: 2px 6px; border-radius: 4px; font-weight: 600;">${catLabel}</span>
+          <div class="ws-topic-top">
+            <span class="ws-topic-name">${escapeHtml(ts.topic)}</span>
+            <div class="ws-topic-metrics">
+              <span class="ws-topic-score" style="color: ${meta.color};">${ts.marks_obtained} / ${ts.max_marks} (${ts.percentage}%)</span>
+              <span class="ws-topic-badge" style="background: ${meta.bg}; color: ${meta.color};">${meta.label}</span>
             </div>
           </div>
-          <div style="height: 8px; background: #e2e8f0; border-radius: 4px; overflow: hidden; margin-bottom: 4px;">
-            <div style="width: ${Math.min(100, ts.percentage)}%; height: 100%; background: ${barColor}; transition: width 0.3s;"></div>
+          <div class="ws-progress-track">
+            <div class="ws-progress-fill" style="width: ${Math.min(100, ts.percentage)}%; background: ${meta.color};"></div>
           </div>
-          <div style="font-size: 10px; color: var(--text-muted); text-align: right;">${targetText}</div>
+          <div class="ws-topic-action">Recommended Action: <strong>${meta.action}</strong></div>
         `;
         barsList.appendChild(row);
       });
@@ -3393,6 +4029,7 @@
       const container = document.getElementById('manual-topics-table');
       container.innerHTML = '';
       (prof.topic_scores || []).forEach((ts, i) => {
+        const maxM = ts.max_marks > 0 ? ts.max_marks : 20;
         const item = document.createElement('div');
         item.style.display = 'flex';
         item.style.alignItems = 'center';
@@ -3400,54 +4037,83 @@
         item.style.fontSize = '12px';
         item.innerHTML = `
           <span style="flex: 1; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${escapeHtml(ts.topic)}</span>
-          <input type="number" min="0" max="20" step="0.5" value="${ts.marks_obtained}" style="width: 60px; padding: 2px 6px; border: 1px solid var(--border-light); border-radius: 4px;" onchange="onManualMarkChange(${i}, this.value)">
-          <span style="color: var(--text-muted);">/ 20</span>
+          <input type="number" min="0" max="${maxM}" step="0.5" value="${ts.marks_obtained}" style="width: 64px; padding: 3px 6px; border: 1px solid var(--border-light); border-radius: 4px;" onchange="onManualMarkChange(${i}, this.value)">
+          <span style="color: var(--text-muted); min-width: 34px;">/ ${maxM}</span>
         `;
         container.appendChild(item);
       });
     }
 
-    function onManualMarkChange(topicIdx, newVal) {
+    async function onManualMarkChange(topicIdx, newVal) {
       const prof = currentSimulatedProfiles[currentSelectedStudentIdx];
       if (!prof || !prof.topic_scores[topicIdx]) return;
-      const score = Math.max(0, Math.min(20, parseFloat(newVal) || 0));
+      const maxM = prof.topic_scores[topicIdx].max_marks > 0 ? prof.topic_scores[topicIdx].max_marks : 20;
+      const score = Math.max(0, Math.min(maxM, parseFloat(newVal) || 0));
       prof.topic_scores[topicIdx].marks_obtained = score;
-      prof.topic_scores[topicIdx].percentage = Math.round((score / 20) * 1000) / 10;
-      const pct = prof.topic_scores[topicIdx].percentage;
-      if (pct < 40) prof.topic_scores[topicIdx].category = 'weak';
-      else if (pct < 60) prof.topic_scores[topicIdx].category = 'needs_improvement';
-      else if (pct < 80) prof.topic_scores[topicIdx].category = 'average';
-      else prof.topic_scores[topicIdx].category = 'strong';
-
       prof.is_simulated = false;
-      prof.simulation_label = 'Teacher Manual Entry';
-      renderStudentPerformanceDashboard(currentSelectedStudentIdx);
+
+      try {
+        const res = await fetch('/worksheets/analyze-profile', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(prof),
+        });
+        if (!res.ok) throw new Error('Failed to analyze updated marks');
+        const updated = await res.json();
+        updated.simulation_label = 'Teacher Manual Entry';
+        currentSimulatedProfiles[currentSelectedStudentIdx] = updated;
+        renderStudentPerformanceDashboard(currentSelectedStudentIdx);
+      } catch (err) {
+        showToast('Error updating performance summary: ' + err.message, true);
+      }
     }
 
     async function generateWorksheets() {
-      if (!currentSimulatedProfiles || currentSimulatedProfiles.length === 0) {
-        showToast('Please load student performance profiles first.', 'error');
+      const grade = document.getElementById('ws-grade-select').value;
+      const countInput = document.getElementById('ws-student-count');
+      const count = parseInt(countInput.value, 10);
+      if (!count || count < 1 || count > 10) {
+        showToast('Please enter between 1 and 10 students.', true);
+        countInput.focus();
         return;
       }
-      const grade = document.getElementById('ws-grade-select')?.value || '5';
-      const numQuestions = parseInt(document.getElementById('ws-qcount-input')?.value, 10) || 10;
-      const includeFigures = document.getElementById('ws-include-figures')?.checked ?? true;
-
+      const assessmentTitle = (document.getElementById('ws-assessment-title')?.value || '').trim();
       const btn = document.getElementById('btn-ws-generate');
       const btnText = document.getElementById('btn-ws-text');
       const spinner = document.getElementById('btn-ws-spinner');
 
       btn.disabled = true;
-      btnText.textContent = 'Generating Worksheets...';
+      const wsStartTs = Date.now();
+      btnText.textContent = `Loading profiles for ${count} students...`;
       spinner.style.display = 'inline-block';
+      const wsTimer = setInterval(() => {
+        const secs = Math.floor((Date.now() - wsStartTs) / 1000);
+        btnText.textContent = `Generating ${count} Worksheets... (${secs}s)`;
+      }, 1000);
 
       try {
+        if (currentSimulatedProfiles.slice(0, count).length !== count || String(currentSimulatedProfiles[0]?.grade) !== String(grade)) {
+          await fetchSimulatedProfiles(true);
+        }
+
+        const profiles = currentSimulatedProfiles.slice(0, count).map(p => ({
+          ...p,
+          assessment_title: assessmentTitle || p.assessment_title,
+        }));
+        if (profiles.length !== count || String(profiles[0]?.grade) !== String(grade)) {
+          showToast('Could not load student performance profiles for the selected class and count.', true);
+          return;
+        }
+        const numQuestions = parseInt(document.getElementById('ws-qcount-input')?.value, 10) || 10;
+        const includeFigures = document.getElementById('ws-include-figures')?.checked ?? true;
+
+        btnText.textContent = `Generating ${count} Worksheets... (0s)`;
         const payload = {
           grade: grade,
           subject: 'Mathematics',
           num_questions: numQuestions,
           include_figures: includeFigures,
-          student_profiles: currentSimulatedProfiles,
+          student_profiles: profiles,
         };
 
         const res = await fetch('/worksheets/generate-batch', {
@@ -3458,20 +4124,22 @@
 
         if (!res.ok) {
           const errData = await res.json().catch(() => ({}));
-          throw new Error(errData.detail || 'Worksheet generation failed');
+          throw new Error(formatApiError(errData.detail) || 'Worksheet generation failed');
         }
 
         const data = await res.json();
         currentGeneratedWorksheets = data.worksheets || [];
-        showToast(`Successfully generated ${currentGeneratedWorksheets.length} personalized practice worksheets!`, 'success');
+        currentSelectedWsIdx = 0;
+        showToast(`Successfully generated ${currentGeneratedWorksheets.length} personalized practice worksheets!`, false);
 
         switchWsRightTab('worksheet');
         renderGeneratedWorksheetsTabs();
         renderGeneratedWorksheet(0, currentWsShowAnswers);
         loadWorksheetHistory();
       } catch (err) {
-        showToast('Generation error: ' + err.message, 'error');
+        showToast('Generation error: ' + err.message, true);
       } finally {
+        clearInterval(wsTimer);
         btn.disabled = false;
         btnText.textContent = 'Generate Personalized Worksheets';
         spinner.style.display = 'none';
@@ -3484,20 +4152,8 @@
       currentGeneratedWorksheets.forEach((ws, i) => {
         const btn = document.createElement('button');
         btn.type = 'button';
-        btn.className = 'btn-subtle';
-        btn.style.padding = '6px 14px';
-        btn.style.fontSize = '12px';
-        btn.style.fontWeight = '600';
-        btn.style.borderRadius = '20px';
-        btn.style.whiteSpace = 'nowrap';
-        if (i === currentSelectedWsIdx) {
-          btn.style.background = '#2563eb';
-          btn.style.color = 'white';
-        } else {
-          btn.style.background = 'var(--bg-surface)';
-          btn.style.color = 'var(--text-secondary)';
-        }
-        btn.textContent = `📄 ${ws.student_name} (${ws.roll_number || '10' + (i+1)})`;
+        btn.className = `ws-student-pill${i === currentSelectedWsIdx ? ' active' : ''}`;
+        btn.textContent = `${ws.student_name} (${ws.roll_number || '10' + (i + 1)})`;
         btn.onclick = () => {
           currentSelectedWsIdx = i;
           renderGeneratedWorksheetsTabs();
@@ -3511,17 +4167,8 @@
       currentWsShowAnswers = showAnswers;
       const btnStudent = document.getElementById('btn-ws-mode-student');
       const btnTeacher = document.getElementById('btn-ws-mode-teacher');
-      if (showAnswers) {
-        btnTeacher.style.background = '#059669';
-        btnTeacher.style.color = 'white';
-        btnStudent.style.background = '';
-        btnStudent.style.color = '';
-      } else {
-        btnStudent.style.background = '#2563eb';
-        btnStudent.style.color = 'white';
-        btnTeacher.style.background = '';
-        btnTeacher.style.color = '';
-      }
+      btnStudent.classList.toggle('active', !showAnswers);
+      btnTeacher.classList.toggle('active', showAnswers);
       renderGeneratedWorksheet(currentSelectedWsIdx, showAnswers);
     }
 
@@ -3531,15 +4178,23 @@
       const ws = currentGeneratedWorksheets[currentSelectedWsIdx];
       const preview = document.getElementById('ws-preview-content');
 
-      const focusList = ws.focus_areas && ws.focus_areas.length
-        ? ws.focus_areas.join(', ')
-        : 'Curriculum reinforcement across foundational mathematics topics';
+      const focusList = ws.focus_summary
+        ? ws.focus_summary
+        : (ws.focus_areas && ws.focus_areas.length
+          ? `Priority focus on ${ws.focus_areas.join(', ')}`
+          : 'Balanced practice across selected curriculum topics');
 
       let qHtml = '';
       (ws.questions || []).forEach((q, i) => {
         let figHtml = '';
         if (q.figure && q.figure.svg_content) {
           figHtml = `<div style="text-align: center; margin: 10px 0; background: #fafafa; border: 1px solid #f1f5f9; border-radius: 4px; padding: 6px;">${q.figure.svg_content}</div>`;
+        }
+        let optsHtml = '';
+        if (Array.isArray(q.options) && q.options.length > 0) {
+          optsHtml = `<div class="formal-options-grid" style="margin-top: 8px;">` +
+            q.options.map((opt, oIdx) => `<div class="formal-opt-box"><strong>(${String.fromCharCode(65 + oIdx)})</strong> ${escapeHtml(opt)}</div>`).join('') +
+            `</div>`;
         }
 
         let answerSpaceHtml = '';
@@ -3572,6 +4227,7 @@
             </div>
             <div style="font-size: 13px; color: #1e293b; line-height: 1.5;">${escapeHtml(q.question_text)}</div>
             ${figHtml}
+            ${optsHtml}
             ${answerSpaceHtml}
           </div>
         `;
@@ -3629,7 +4285,7 @@
         document.body.removeChild(a);
         window.URL.revokeObjectURL(url);
       } catch (err) {
-        showToast('Error downloading ZIP: ' + err.message, 'error');
+        showToast('Error downloading ZIP: ' + err.message, true);
       }
     }
 

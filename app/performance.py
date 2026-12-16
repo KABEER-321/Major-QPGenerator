@@ -34,10 +34,34 @@ class PerformanceCategory(str, Enum):
 
 
 CATEGORY_DISPLAY = {
-    PerformanceCategory.WEAK: {"label": "Weak (<40%)", "color": "#dc2626", "badge_class": "badge-danger"},
-    PerformanceCategory.NEEDS_IMPROVEMENT: {"label": "Needs Improvement (40-59%)", "color": "#d97706", "badge_class": "badge-warning"},
-    PerformanceCategory.AVERAGE: {"label": "Average (60-79%)", "color": "#2563eb", "badge_class": "badge-info"},
-    PerformanceCategory.STRONG: {"label": "Strong (80-100%)", "color": "#16a34a", "badge_class": "badge-success"},
+    PerformanceCategory.WEAK: {
+        "label": "Weak (<40%)",
+        "short_label": "Weak",
+        "action": "Focused Practice",
+        "color": "#dc2626",
+        "badge_class": "badge-danger",
+    },
+    PerformanceCategory.NEEDS_IMPROVEMENT: {
+        "label": "Needs Improvement (40–59%)",
+        "short_label": "Needs Improvement",
+        "action": "Focused Practice",
+        "color": "#d97706",
+        "badge_class": "badge-warning",
+    },
+    PerformanceCategory.AVERAGE: {
+        "label": "Average (60–79%)",
+        "short_label": "Average",
+        "action": "Revision",
+        "color": "#2563eb",
+        "badge_class": "badge-info",
+    },
+    PerformanceCategory.STRONG: {
+        "label": "Strong (80–100%)",
+        "short_label": "Strong",
+        "action": "Extension Challenge",
+        "color": "#16a34a",
+        "badge_class": "badge-success",
+    },
 }
 
 
@@ -97,24 +121,63 @@ class StudentPerformanceProfile(BaseModel):
     strengths: list[str] = Field(default_factory=list)
     areas_for_improvement: list[str] = Field(default_factory=list)
     overall_percentage: float = Field(default=0.0)
+    overall_category: PerformanceCategory = Field(default=PerformanceCategory.AVERAGE)
+    performance_summary: str = Field(default="")
 
     def recompute_summaries(self) -> None:
-        """Update strengths, areas for improvement, and overall percentage."""
+        """Update topic classifications, strengths, areas for improvement, overall mastery, and summary."""
         if not self.topic_scores:
             self.overall_percentage = 0.0
+            self.overall_category = PerformanceCategory.WEAK
             self.strengths = []
             self.areas_for_improvement = []
+            self.performance_summary = "No assessment scores recorded yet."
             return
 
-        total_obtained = sum(s.marks_obtained for s in self.topic_scores)
-        total_max = sum(s.max_marks for s in self.topic_scores)
-        self.overall_percentage = round((total_obtained / total_max) * 100.0, 1) if total_max > 0 else 0.0
+        valid_scores: list[StudentTopicScore] = []
+        total_obtained = 0.0
+        total_max = 0.0
+        for s in self.topic_scores:
+            if s.max_marks is None or s.max_marks <= 0:
+                continue
+            clamped_marks = max(0.0, min(float(s.marks_obtained or 0.0), float(s.max_marks)))
+            s.marks_obtained = round(clamped_marks, 1)
+            s.max_marks = round(float(s.max_marks), 1)
+            s.percentage = round((s.marks_obtained / s.max_marks) * 100.0, 1)
+            s.category = classify_performance_percentage(s.percentage)
+            valid_scores.append(s)
+            total_obtained += s.marks_obtained
+            total_max += s.max_marks
 
-        self.strengths = [s.topic for s in self.topic_scores if s.category == PerformanceCategory.STRONG]
+        if not valid_scores or total_max <= 0:
+            self.overall_percentage = 0.0
+            self.overall_category = PerformanceCategory.WEAK
+            self.strengths = []
+            self.areas_for_improvement = []
+            self.performance_summary = "No valid topic scores available."
+            return
+
+        self.overall_percentage = round((total_obtained / total_max) * 100.0, 1)
+        self.overall_category = classify_performance_percentage(self.overall_percentage)
+
+        self.strengths = [s.topic for s in valid_scores if s.category == PerformanceCategory.STRONG]
         self.areas_for_improvement = [
-            s.topic for s in self.topic_scores
+            s.topic for s in valid_scores
             if s.category in (PerformanceCategory.WEAK, PerformanceCategory.NEEDS_IMPROVEMENT)
         ]
+
+        if self.areas_for_improvement and self.strengths:
+            weak_preview = ", ".join(self.areas_for_improvement[:3])
+            strong_preview = ", ".join(self.strengths[:3])
+            self.performance_summary = f"Needs focused practice in {weak_preview}; strong in {strong_preview}."
+        elif self.areas_for_improvement:
+            weak_preview = ", ".join(self.areas_for_improvement[:3])
+            self.performance_summary = f"Needs focused practice in {weak_preview}."
+        elif self.strengths:
+            strong_preview = ", ".join(self.strengths[:3])
+            self.performance_summary = f"Strong mastery in {strong_preview}. No major improvement areas identified."
+        else:
+            self.performance_summary = "Consistent average mastery across evaluated topics. No major improvement areas identified."
 
 
 # ---------------------------------------------------------------------------
@@ -191,6 +254,7 @@ def generate_simulated_profiles(
     assessment_id: Optional[str] = None,
     assessment_title: Optional[str] = None,
     chapters: Optional[list[str]] = None,
+    seed: Optional[int] = None,
 ) -> list[StudentPerformanceProfile]:
     """
     Generate realistic simulated performance records for demonstration.
@@ -218,8 +282,9 @@ def generate_simulated_profiles(
         scores: list[StudentTopicScore] = []
         for ch_idx, ch in enumerate(chapters):
             bias_pct = _match_topic_bias(ch, archetype["bias"])
-            # Add slight realistic deterministic jitter per student and chapter
-            jitter = (((idx + 1) * 7 + (ch_idx + 1) * 13) % 11 - 5) / 100.0
+            # Deterministic jitter by default; varies when a seed is supplied (e.g. Regenerate)
+            seed_offset = (seed or 0) % 97
+            jitter = (((idx + 1) * 7 + (ch_idx + 1) * 13 + seed_offset) % 11 - 5) / 100.0
             actual_pct = max(0.15, min(0.98, bias_pct + jitter))
 
             max_m = 20.0
@@ -240,12 +305,13 @@ def generate_simulated_profiles(
             roll_number=st_roll,
             grade=str(grade),
             assessment_id=assessment_id or "demo_midterm_2026",
-            assessment_title=assessment_title or f"Class {grade} Assessment (Demo Evaluation)",
+            assessment_title=assessment_title or f"Class {grade} Assessment (Simulated Demo)",
             is_simulated=True,
-            simulation_label=archetype["description"],
+            simulation_label=None,
             topic_scores=scores,
         )
         prof.recompute_summaries()
+        prof.simulation_label = prof.performance_summary
         profiles.append(prof)
 
     return profiles

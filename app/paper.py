@@ -49,7 +49,7 @@ def assemble_paper(
     curriculum_class = request.curriculum_grade or request.grade
     exam_type = request.exam_type or ExamType.FINAL
 
-    grade_display = format_grade_display(academic_class)
+    grade_display = request.custom_grade_label or format_grade_display(academic_class)
     if student_name:
         version_suffix = f" (Student {version_number}: {student_name})"
     elif set_label:
@@ -170,6 +170,7 @@ def assemble_paper(
         paper_id=paper_id,
         title=title,
         grade=academic_class,
+        custom_grade_label=request.custom_grade_label,
         subject=request.subject,
         topic=request.topic,
         exam_type=exam_type,

@@ -282,6 +282,7 @@ def generate_pdf(paper: Paper, include_answers: bool = True) -> bytes:
     exam_type = getattr(paper, "exam_type", ExamType.FINAL) or ExamType.FINAL
     academic_class = getattr(paper, "academic_grade", None) or paper.grade
     curriculum_class = getattr(paper, "curriculum_grade", None) or paper.grade
+    grade_label = paper.custom_grade_label or format_grade_display(academic_class)
     scope = getattr(paper, "syllabus_scope", None)
     duration_str = _calculate_exam_duration(paper.total_marks)
 
@@ -307,7 +308,7 @@ def generate_pdf(paper: Paper, include_answers: bool = True) -> bytes:
 
     # Paper Metadata Table (Class, Subject, Marks, Time, Medium)
     meta_row_1 = [
-        Paragraph(f"<b>Class:</b> {format_grade_display(academic_class)}", styles["MetaCell"]),
+        Paragraph(f"<b>Class:</b> {_escape(grade_label)}", styles["MetaCell"]),
         Paragraph(f"<b>Subject:</b> {_escape(paper.subject)}", styles["MetaCell"]),
         Paragraph(f"<b>Marks:</b> {paper.total_marks}", styles["MetaCell"]),
     ]
@@ -614,9 +615,12 @@ def generate_pdf(paper: Paper, include_answers: bool = True) -> bytes:
     if include_answers:
         story.append(PageBreak())
         story.append(Paragraph("Curriculum Alignment &amp; Textbook Source References", styles["SectionHeadingDoc"]))
+        if paper.custom_grade_label and paper.custom_syllabus_id:
+            curriculum_reference = f"the selected chapters of the custom syllabus for {_escape(grade_label)}"
+        else:
+            curriculum_reference = f"the official {format_grade_display(curriculum_class)} Mathematics curriculum textbook"
         story.append(Paragraph(
-            f"The questions above were generated from the official {format_grade_display(curriculum_class)} "
-            "Mathematics curriculum textbook using FAISS vector retrieval.",
+            f"The questions above were generated from {curriculum_reference} using FAISS vector retrieval.",
             styles["InstructionItem"],
         ))
         story.append(Spacer(1, 8))

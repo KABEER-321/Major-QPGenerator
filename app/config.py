@@ -38,7 +38,14 @@ class Settings(BaseSettings):
     RETRIEVAL_TOP_K: int = 6
 
     # Maximum retries for model calls
-    MAX_RETRIES: int = 2
+    MAX_RETRIES: int = 1
+
+    # Controlled concurrency & rate-limit backoff for Gemini Free Tier
+    GEMINI_MAX_CONCURRENCY: int = 4
+    GEMINI_RATE_LIMIT_RETRIES: int = 4
+    GEMINI_BACKOFF_BASE_SECONDS: float = 1.5
+    GEMINI_BACKOFF_MAX_SECONDS: float = 20.0
+    GEMINI_MAX_OUTPUT_TOKENS: int = 8192
 
     # Base directory for all data files (uploads, indexes, papers)
     DATA_DIR: Path = Path(__file__).resolve().parent.parent / "data"

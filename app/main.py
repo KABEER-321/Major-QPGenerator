@@ -3,10 +3,13 @@
 # Protected with enterprise authentication, session tokens, and admin user controls.
 
 import io
+import json
 import logging
 import re
+import time
 import uuid
 import zipfile
+from datetime import date
 from typing import Optional
 from pathlib import Path
 
@@ -14,6 +17,7 @@ from fastapi import FastAPI, UploadFile, File, Form, HTTPException, Request, Res
 from fastapi.responses import Response, HTMLResponse, RedirectResponse
 
 from app.config import settings
+from app.perf import track_generation_metrics
 from app.auth import (
     User,
     UserRole,
@@ -60,6 +64,7 @@ from app.schemas import (
     determine_midterm_scope,
     determine_second_half_scope,
     CustomSyllabusOut,
+    CustomGradeLabel,
     CustomSyllabusSummary,
     CustomSyllabusUpdateRequest,
     SET_LABELS,
@@ -82,7 +87,10 @@ from app.documents import (
     count_pages,
 )
 from app.retrieval import build_faiss_index, retrieve_relevant_chunks
-from app.generator import generate_questions, generate_candidate_pool
+from app.bloom import apply_bloom_to_paper
+from app.generator import generate_questions, generate_candidate_pool, is_math_subject
+from app.combinations import POOL_SETS, select_combination_papers, validate_papers_distinct
+from app.model import get_llm
 from app.duplicates import (
     select_version_questions,
     CandidatePoolShortageError,
@@ -610,6 +618,7 @@ def _syllabus_out(syl) -> CustomSyllabusOut:
         syllabus_id=syl.syllabus_id,
         name=syl.name,
         grade=syl.grade,
+        custom_grade_label=syl.custom_grade_label,
         subject=syl.subject,
         source_type=syl.source_type,
         source_filename=syl.source_filename,
@@ -627,6 +636,7 @@ async def create_custom_syllabus_endpoint(
     file: Optional[UploadFile] = File(None),
     text: Optional[str] = Form(None),
     grade: Optional[str] = Form(None),
+    custom_grade_label: Optional[CustomGradeLabel] = Form(None),
     subject: Optional[str] = Form("Mathematics"),
     current_user: User = Depends(require_teacher),
 ):
@@ -674,6 +684,7 @@ async def create_custom_syllabus_endpoint(
             text=body_text,
             owner_id=current_user.id,
             grade=grade,
+            custom_grade_label=custom_grade_label,
             subject=subject or "Mathematics",
             source_type=source_type,
             source_filename=source_filename,
@@ -764,12 +775,14 @@ def resolve_custom_syllabus_and_passages(
     except ValueError as e:
         raise HTTPException(status_code=422, detail=str(e))
 
+    request.subject = syl.subject or request.subject or "Mathematics"
+
     try:
         chapters, topics = resolve_selection(syl, request.selected_chapters, request.selected_topics)
     except SelectionError as e:
         raise HTTPException(status_code=422, detail=str(e))
 
-    grade_label = format_grade_display(request.academic_grade or request.grade)
+    grade_label = request.custom_grade_label or format_grade_display(request.academic_grade or request.grade)
     request.exam_type = ExamType.FINAL
     request.academic_grade = grade_label
     request.curriculum_grade = grade_label
@@ -1072,62 +1085,70 @@ def generate_paper(request: PaperGenerateRequest, current_user: User = Depends(r
     Retrieves relevant passages based on the examination type, calls Gemini,
     validates the output, assembles the paper, and saves it as JSON.
     """
-    target_doc, passages, forbidden_units = resolve_curriculum_and_passages(request, current_user)
+    with track_generation_metrics("papers/generate", logger) as metrics:
+        target_doc, passages, forbidden_units = resolve_curriculum_and_passages(request, current_user)
 
-    # Pre-generate the structured examination blueprint and assign chapter coverage
-    blueprint = request.get_or_create_blueprint()
-    assign_blueprint_chapter_coverage(
-        blueprint,
-        request.permitted_units or [],
-        include_figure_questions=getattr(request, "include_figure_questions", True),
-    )
-
-    # Generate questions with Gemini
-    try:
-        questions = generate_questions(
-            request=request,
-            passages=passages,
-            blueprint=blueprint,
-            permitted_units=request.permitted_units,
-            forbidden_units=forbidden_units,
-        )
-    except RuntimeError as e:
-        raise HTTPException(status_code=502, detail=str(e))
-    except Exception as e:
-        logger.error("Question generation failed: %s", e)
-        raise HTTPException(
-            status_code=500,
-            detail=f"Question generation failed unexpectedly: {e}",
+        # Pre-generate the structured examination blueprint and assign chapter coverage
+        blueprint = request.get_or_create_blueprint()
+        assign_blueprint_chapter_coverage(
+            blueprint,
+            request.permitted_units or [],
+            include_figure_questions=(getattr(request, "include_figure_questions", True) and is_math_subject(request.subject)),
         )
 
-    # Syllabus scope validation: check no forbidden units included in mid-semester
-    if forbidden_units:
-        for q in questions:
-            for fu in forbidden_units:
-                if fu.lower() in q.question_text.lower() or fu.lower() in q.topic.lower():
-                    logger.warning("Question '%s' touched forbidden mid-semester unit '%s'", q.question_id, fu)
+        # Generate questions with Gemini
+        try:
+            questions = generate_questions(
+                request=request,
+                passages=passages,
+                blueprint=blueprint,
+                permitted_units=request.permitted_units,
+                forbidden_units=forbidden_units,
+            )
+        except RuntimeError as e:
+            raise HTTPException(status_code=502, detail=str(e))
+        except Exception as e:
+            logger.error("Question generation failed: %s", e)
+            raise HTTPException(
+                status_code=500,
+                detail=f"Question generation failed unexpectedly: {e}",
+            )
 
-    # Assemble and save the paper
-    try:
-        paper = assemble_paper(
-            request=request,
-            questions=questions,
-            blueprint_id=blueprint.blueprint_id,
-        )
-        is_valid, validation_errors = validate_full_paper(paper)
-        if not is_valid:
-            logger.warning("Paper %s generated with validation issues: %s", paper.paper_id, validation_errors)
-            critical_errors = [e for e in validation_errors if "forbidden" in e.lower() or "not belong to permitted" in e.lower()]
-            if critical_errors:
-                raise HTTPException(
-                    status_code=422,
-                    detail=f"Generated paper failed syllabus scope validation: {'; '.join(critical_errors)}"
-                )
-        save_paper(paper)
-    except ValueError as e:
-        raise HTTPException(status_code=422, detail=str(e))
+        # Syllabus scope validation: check no forbidden units included in mid-semester
+        if forbidden_units:
+            for q in questions:
+                for fu in forbidden_units:
+                    if fu.lower() in q.question_text.lower() or fu.lower() in q.topic.lower():
+                        logger.warning("Question '%s' touched forbidden mid-semester unit '%s'", q.question_id, fu)
 
-    return paper
+        # Assemble and save the paper
+        t_asm_start = time.perf_counter()
+        try:
+            paper = assemble_paper(
+                request=request,
+                questions=questions,
+                blueprint_id=blueprint.blueprint_id,
+            )
+            is_valid, validation_errors = validate_full_paper(paper)
+            if not is_valid:
+                logger.warning("Paper %s generated with validation issues: %s", paper.paper_id, validation_errors)
+                critical_errors = [e for e in validation_errors if "forbidden" in e.lower() or "not belong to permitted" in e.lower()]
+                if critical_errors:
+                    raise HTTPException(
+                        status_code=422,
+                        detail=f"Generated paper failed syllabus scope validation: {'; '.join(critical_errors)}"
+                    )
+            if request.bloom_profile != "off":
+                bloom_warning = apply_bloom_to_paper(paper, request.bloom_profile)
+                if bloom_warning:
+                    paper.warnings = [bloom_warning]
+            save_paper(paper)
+        except ValueError as e:
+            raise HTTPException(status_code=422, detail=str(e))
+        finally:
+            metrics.add_assembly_time(time.perf_counter() - t_asm_start)
+
+        return paper
 
 
 # ---------------------------------------------------------------------------
@@ -1141,14 +1162,22 @@ def generate_batch_papers(request: BatchPaperGenerateRequest, current_user: User
     Retrieves syllabus passages according to examination type, builds candidate pool,
     validates correctness, and selects disjoint sets of questions.
     """
+    with track_generation_metrics(f"papers/generate-batch(n={request.num_versions})", logger) as metrics:
+        return _generate_batch_papers_impl(request, current_user, metrics)
+
+
+def _generate_batch_papers_impl(request: BatchPaperGenerateRequest, current_user: User, metrics) -> BatchPaperResponse:
     blueprint = request.get_or_create_blueprint()
     batch_id = uuid.uuid4().hex[:10]
 
     target_doc, passages, forbidden_units = resolve_curriculum_and_passages(request, current_user)
+    combination_mode = request.unique_paper_mode == "combination"
     assign_blueprint_chapter_coverage(
         blueprint,
         request.permitted_units or [],
-        include_figure_questions=getattr(request, "include_figure_questions", True),
+        include_figure_questions=(
+            not combination_mode and getattr(request, "include_figure_questions", True) and is_math_subject(request.subject)
+        ),
     )
 
     # Generate candidate question pool
@@ -1159,13 +1188,14 @@ def generate_batch_papers(request: BatchPaperGenerateRequest, current_user: User
             grade=request.grade,
             subject=request.subject,
             topic=request.topic,
-            num_versions=request.num_versions,
+            num_versions=POOL_SETS if combination_mode else request.num_versions,
             exam_type=request.exam_type,
             academic_grade=request.academic_grade,
             curriculum_grade=request.curriculum_grade,
             syllabus_scope=request.syllabus_scope,
             permitted_units=request.permitted_units,
             forbidden_units=forbidden_units,
+            **({"bloom_profile": request.bloom_profile} if request.bloom_profile != "off" else {}),
         )
     except RuntimeError as e:
         raise HTTPException(status_code=502, detail=str(e))
@@ -1173,51 +1203,78 @@ def generate_batch_papers(request: BatchPaperGenerateRequest, current_user: User
         logger.error("Candidate generation failed: %s", e)
         raise HTTPException(status_code=500, detail=f"Candidate generation failed: {e}")
 
-    # Select questions without replacement across sets. If the pool cannot support all
-    # requested sets without repeating questions, build as many fully-unique sets as
-    # possible and tell the teacher — never silently duplicate questions.
     warnings: list[str] = []
     requested_sets = request.num_versions
-    shortage: Optional[CandidatePoolShortageError] = None
-    versions_questions = versions_sections = None
-    sets_built = 0
-    lowest_k = 1 if request.allow_fewer_sets else requested_sets
-    for k in range(requested_sets, lowest_k - 1, -1):
+    combination_details = ""
+    if combination_mode:
         try:
-            versions_questions, versions_sections = select_version_questions(
+            versions_questions, versions_sections, statistics = select_combination_papers(
                 candidate_pool=candidates,
                 blueprint=blueprint,
-                num_versions=k,
+                num_papers=requested_sets,
+                subject=request.subject,
+                llm=get_llm,
             )
-            sets_built = k
-            break
         except CandidatePoolShortageError as e:
-            if shortage is None:
-                shortage = e
-    if sets_built == 0:
-        e = shortage
-        raise HTTPException(
-            status_code=422,
-            detail={
-                "error": "CandidatePoolShortageError",
-                "message": (
-                    f"Not enough unique questions to build {requested_sets} sets without repeating "
-                    f"questions. {e} Reduce the number of sets or widen the syllabus."
-                    if not request.allow_fewer_sets
-                    else f"Not enough unique questions could be generated to build even one paper. {e}"
-                ),
-                "section_id": e.section_id,
-                "needed": e.needed,
-                "available": e.available,
-            },
-        )
-    if sets_built < requested_sets:
-        warnings.append(
-            f"Only {sets_built} of the {requested_sets} requested sets could be generated with fully unique "
-            f"questions ({shortage}). "
-            "No questions were duplicated across sets. Reduce the number of sets, widen the syllabus "
-            "selection, or generate again to get more unique questions."
-        )
+            raise HTTPException(
+                status_code=422,
+                detail={
+                    "error": "CandidatePoolShortageError",
+                    "message": str(e),
+                    "section_id": e.section_id,
+                    "needed": e.needed,
+                    "available": e.available,
+                },
+            ) from e
+        sets_built = len(versions_questions)
+        warnings.extend(statistics["warnings"])
+        if sets_built == 0:
+            raise HTTPException(status_code=422, detail=warnings[0])
+        combination_details = " Combination statistics: " + json.dumps(statistics)
+    else:
+        # Select questions without replacement across sets. If the pool cannot support all
+        # requested sets without repeating questions, build as many fully-unique sets as
+        # possible and tell the teacher — never silently duplicate questions.
+        shortage: Optional[CandidatePoolShortageError] = None
+        versions_questions = versions_sections = None
+        sets_built = 0
+        lowest_k = 1 if request.allow_fewer_sets else requested_sets
+        for k in range(requested_sets, lowest_k - 1, -1):
+            try:
+                versions_questions, versions_sections = select_version_questions(
+                    candidate_pool=candidates,
+                    blueprint=blueprint,
+                    num_versions=k,
+                )
+                sets_built = k
+                break
+            except CandidatePoolShortageError as e:
+                if shortage is None:
+                    shortage = e
+        if sets_built == 0:
+            e = shortage
+            raise HTTPException(
+                status_code=422,
+                detail={
+                    "error": "CandidatePoolShortageError",
+                    "message": (
+                        f"Not enough unique questions to build {requested_sets} sets without repeating "
+                        f"questions. {e} Reduce the number of sets or widen the syllabus."
+                        if not request.allow_fewer_sets
+                        else f"Not enough unique questions could be generated to build even one paper. {e}"
+                    ),
+                    "section_id": e.section_id,
+                    "needed": e.needed,
+                    "available": e.available,
+                },
+            )
+        if sets_built < requested_sets:
+            warnings.append(
+                f"Only {sets_built} of the {requested_sets} requested sets could be generated with fully unique "
+                f"questions ({shortage}). "
+                "No questions were duplicated across sets. Reduce the number of sets, widen the syllabus "
+                "selection, or generate again to get more unique questions."
+            )
     mode = getattr(request, "generation_mode", "sets")
     students_roster = getattr(request, "students", None) or []
     # If student roster was provided, default mode to individual
@@ -1230,8 +1287,10 @@ def generate_batch_papers(request: BatchPaperGenerateRequest, current_user: User
         set_labels.append(format_set_or_student_label(v_idx, mode=mode, student=st))
 
     # Assemble and persist each set
+    t_asm_start = time.perf_counter()
     saved_papers: list[Paper] = []
     paper_ids: list[str] = []
+    batch_bloom_warning = None
 
     for v_idx in range(sets_built):
         v_num = v_idx + 1
@@ -1244,6 +1303,7 @@ def generate_batch_papers(request: BatchPaperGenerateRequest, current_user: User
         single_req = PaperGenerateRequest(
             document_id=request.document_id,
             grade=request.grade,
+            custom_grade_label=request.custom_grade_label,
             subject=request.subject,
             topic=request.topic,
             exam_type=request.exam_type,
@@ -1276,16 +1336,25 @@ def generate_batch_papers(request: BatchPaperGenerateRequest, current_user: User
         is_valid, validation_errors = validate_full_paper(paper)
         if not is_valid:
             logger.warning("Batch paper %s has validation warnings: %s", set_labels[v_idx], validation_errors)
+        if request.bloom_profile != "off":
+            bloom_warning = apply_bloom_to_paper(paper, request.bloom_profile)
+            batch_bloom_warning = batch_bloom_warning or bloom_warning
         save_paper(paper)
         saved_papers.append(paper)
         paper_ids.append(paper.paper_id)
+
+    if batch_bloom_warning:
+        warnings.append(batch_bloom_warning)
 
     # 5. Validation summary
     math_verified = sum(
         1 for p in saved_papers for q in p.questions
         if q.math_verification and q.math_verification.status == MathCheckStatus.VERIFIED
     )
-    is_unique, uniq_violations = validate_batch_papers_uniqueness(saved_papers)
+    if combination_mode:
+        is_unique, uniq_violations = validate_papers_distinct(saved_papers)
+    else:
+        is_unique, uniq_violations = validate_batch_papers_uniqueness(saved_papers)
     if not is_unique:
         logger.warning("Uniqueness validation issues in batch: %s", uniq_violations)
         if not request.allow_fewer_sets:
@@ -1300,6 +1369,8 @@ def generate_batch_papers(request: BatchPaperGenerateRequest, current_user: User
         else:
             warnings.append(f"Uniqueness notice: {'; '.join(uniq_violations[:2])}")
 
+    metrics.add_assembly_time(time.perf_counter() - t_asm_start)
+
     summary = BatchValidationSummary(
         total_candidates_generated=len(candidates) + dups_rejected + math_discrepancies,
         valid_candidates_count=len(candidates),
@@ -1312,6 +1383,7 @@ def generate_batch_papers(request: BatchPaperGenerateRequest, current_user: User
             f"Generated {len(saved_papers)} unique papers ({blueprint.total_questions} questions, "
             f"{blueprint.total_marks} marks each) under blueprint '{blueprint.title}'."
             + (f" Uniqueness notices: {'; '.join(uniq_violations)}" if uniq_violations else "")
+            + combination_details
         ),
     )
 
@@ -1372,7 +1444,10 @@ def download_paper_pdf(paper_id: str, include_answers: bool = True, current_user
     except ValueError as e:
         raise HTTPException(status_code=422, detail=str(e))
 
-    pdf_bytes = generate_pdf(paper, include_answers=include_answers)
+    with track_generation_metrics(f"papers/{paper_id}/pdf", logger) as metrics:
+        t_pdf = time.perf_counter()
+        pdf_bytes = generate_pdf(paper, include_answers=include_answers)
+        metrics.add_pdf_time(time.perf_counter() - t_pdf)
 
     safe_title = (
         paper.title.replace("—", "-")
@@ -1405,33 +1480,36 @@ def download_batch_pdfs(batch_id: str, include_answers: bool = True, current_use
         raise HTTPException(status_code=404, detail=f"No papers found for batch '{batch_id}'.")
     summaries.sort(key=lambda p: p.version_number)
     kind = "solutions" if include_answers else "student"
-    buf = io.BytesIO()
-    with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as zf:
-        index_entries: list[str] = []
-        for summ in summaries:
-            try:
-                paper = load_paper(summ.paper_id)
-            except (FileNotFoundError, ValueError):
-                continue
+    with track_generation_metrics(f"papers/batch/{batch_id}/pdfs", logger) as metrics:
+        t_pdf = time.perf_counter()
+        buf = io.BytesIO()
+        with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as zf:
+            index_entries: list[str] = []
+            for summ in summaries:
+                try:
+                    paper = load_paper(summ.paper_id)
+                except (FileNotFoundError, ValueError):
+                    continue
 
-            if paper.student_name:
-                clean_name = re.sub(r"[^a-zA-Z0-9_\-]", "_", paper.student_name).strip("_")
-                roll_part = f"_Roll_{paper.roll_number}" if paper.roll_number else ""
-                filename = f"Student_{paper.version_number:02d}_{clean_name}{roll_part}_{kind}.pdf"
-            elif str(paper.set_label or "").lower().startswith("student "):
-                clean_lbl = str(paper.set_label).replace(" ", "_")
-                filename = f"{clean_lbl}_{kind}.pdf"
-            else:
-                label = paper.set_label or str(paper.version_number)
-                filename = f"Set_{label}_{kind}.pdf"
+                if paper.student_name:
+                    clean_name = re.sub(r"[^a-zA-Z0-9_\-]", "_", paper.student_name).strip("_")
+                    roll_part = f"_Roll_{paper.roll_number}" if paper.roll_number else ""
+                    filename = f"Student_{paper.version_number:02d}_{clean_name}{roll_part}_{kind}.pdf"
+                elif str(paper.set_label or "").lower().startswith("student "):
+                    clean_lbl = str(paper.set_label).replace(" ", "_")
+                    filename = f"{clean_lbl}_{kind}.pdf"
+                else:
+                    label = paper.set_label or str(paper.version_number)
+                    filename = f"Set_{label}_{kind}.pdf"
 
-            zf.writestr(filename, generate_pdf(paper, include_answers=include_answers))
-            st_info = f"Student: {paper.student_name or 'Unassigned'}" + (f" | Roll No: {paper.roll_number}" if paper.roll_number else "")
-            index_entries.append(f"{paper.version_number}. [{paper.set_label or f'Version {paper.version_number}'}] {st_info} -> {filename}")
+                zf.writestr(filename, generate_pdf(paper, include_answers=include_answers))
+                st_info = f"Student: {paper.student_name or 'Unassigned'}" + (f" | Roll No: {paper.roll_number}" if paper.roll_number else "")
+                index_entries.append(f"{paper.version_number}. [{paper.set_label or f'Version {paper.version_number}'}] {st_info} -> {filename}")
 
-        if include_answers and any(getattr(s, "student_name", None) for s in summaries) and index_entries:
-            index_doc = "EXAMINATION PAPERS & ANSWER KEYS BATCH INDEX\n" + "=" * 55 + "\n\n" + "\n".join(index_entries)
-            zf.writestr("Batch_Master_Index.txt", index_doc.encode("utf-8"))
+            if include_answers and any(getattr(s, "student_name", None) for s in summaries) and index_entries:
+                index_doc = "EXAMINATION PAPERS & ANSWER KEYS BATCH INDEX\n" + "=" * 55 + "\n\n" + "\n".join(index_entries)
+                zf.writestr("Batch_Master_Index.txt", index_doc.encode("utf-8"))
+        metrics.add_pdf_time(time.perf_counter() - t_pdf)
 
     zip_filename = (
         f"individual_student_papers_{kind}.zip"
@@ -1478,6 +1556,7 @@ from app.performance import (
 from app.worksheets import (
     PersonalizedWorksheet,
     WorksheetGenerateRequest,
+    WorksheetGenerationError,
     allocate_worksheet_questions,
     generate_personalized_worksheet,
     list_worksheets,
@@ -1505,6 +1584,7 @@ def get_simulated_performance(
     grade: str = Query(default="5", description="Class grade 1-5"),
     count: int = Query(default=3, ge=1, le=10, description="Number of sample students"),
     assessment_id: Optional[str] = Query(default=None, description="Assessment ID reference"),
+    seed: Optional[int] = Query(default=None, description="Optional seed to vary regenerated demo marks"),
     current_user: User = Depends(require_teacher),
 ):
     """
@@ -1519,11 +1599,13 @@ def get_simulated_performance(
         {"student_name": "Rohan Gupta", "roll_number": "105"},
     ]
     target_students = students_demo[:count]
+    target_students.extend({} for _ in range(count - len(target_students)))
     profiles = generate_simulated_profiles(
         grade=grade,
         students=target_students,
         assessment_id=assessment_id or f"assessment_grade_{grade}",
-        assessment_title=f"Class {grade} Mid-Semester Assessment (Demo)",
+        assessment_title=f"Class {grade} Mid-Semester Assessment (Simulated Demo)",
+        seed=seed,
     )
     for p in profiles:
         save_performance_profile(p)
@@ -1554,6 +1636,8 @@ def generate_single_worksheet(
     try:
         ws = generate_personalized_worksheet(req)
         return ws
+    except WorksheetGenerationError as e:
+        raise HTTPException(status_code=422, detail=str(e))
     except Exception as e:
         logger.error("Worksheet generation failed: %s", e, exc_info=True)
         raise HTTPException(status_code=500, detail=f"Failed to generate worksheet: {e}")
@@ -1573,17 +1657,27 @@ def generate_batch_worksheets(
     batch_id = uuid.uuid4().hex[:10]
     worksheets: list[PersonalizedWorksheet] = []
 
-    for prof in req.student_profiles:
-        single_req = WorksheetGenerateRequest(
-            grade=req.grade,
-            subject=req.subject,
-            student_profile=prof,
-            num_questions=req.num_questions,
-            include_figures=req.include_figures,
-            custom_syllabus_id=req.custom_syllabus_id,
-        )
-        ws = generate_personalized_worksheet(single_req)
-        worksheets.append(ws)
+    try:
+        from concurrent.futures import ThreadPoolExecutor
+        max_workers = min(len(req.student_profiles), max(1, int(getattr(settings, "GEMINI_MAX_CONCURRENCY", 2) or 2)))
+        single_reqs = [
+            WorksheetGenerateRequest(
+                grade=req.grade,
+                subject=req.subject,
+                student_profile=prof,
+                num_questions=req.num_questions,
+                include_figures=req.include_figures,
+                custom_syllabus_id=req.custom_syllabus_id,
+            )
+            for prof in req.student_profiles
+        ]
+        if max_workers > 1 and len(single_reqs) > 1:
+            with ThreadPoolExecutor(max_workers=max_workers) as executor:
+                worksheets = list(executor.map(generate_personalized_worksheet, single_reqs))
+        else:
+            worksheets = [generate_personalized_worksheet(sr) for sr in single_reqs]
+    except WorksheetGenerationError as e:
+        raise HTTPException(status_code=422, detail=str(e))
 
     return {
         "batch_id": batch_id,
@@ -1654,7 +1748,7 @@ def download_worksheets_zip(
 
     zip_bytes = generate_worksheets_zip(worksheets, include_answers=req.include_answers)
     suffix = "teacher_solutions" if req.include_answers else "student_worksheets"
-    filename = f"Personalized_Worksheets_{suffix}_{datetime.now().strftime('%Y%m%d')}.zip"
+    filename = f"Personalized_Worksheets_{suffix}_{date.today():%Y%m%d}.zip"
 
     return Response(
         content=zip_bytes,

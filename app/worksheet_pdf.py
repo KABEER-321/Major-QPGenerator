@@ -199,10 +199,20 @@ def generate_worksheet_pdf(
     story.append(Spacer(1, 0.3 * cm))
 
     # 3. Focus Areas Callout (Personalized for this student)
-    focus_text = ", ".join(worksheet.focus_areas) if worksheet.focus_areas else "General revision across all permitted curriculum chapters"
+    if getattr(worksheet, "focus_summary", None):
+        focus_text = worksheet.focus_summary
+    elif worksheet.focus_areas:
+        focus_text = f"Priority focus on {', '.join(worksheet.focus_areas)}" + (
+            f"; extension in {', '.join(worksheet.strengths)}" if worksheet.strengths else ""
+        )
+    elif worksheet.strengths:
+        focus_text = f"Balanced revision with extension challenges in {', '.join(worksheet.strengths)}"
+    else:
+        alloc_topics = list((worksheet.topic_allocation or {}).keys())
+        focus_text = f"Balanced practice across {', '.join(alloc_topics)}" if alloc_topics else "Balanced curriculum practice"
     focus_box_data = [
         [
-            Paragraph("<b>🎯 Personalized Focus Topics:</b>", styles["meta_bold"]),
+            Paragraph("<b>Personalized Focus:</b>", styles["meta_bold"]),
             Paragraph(f"<i>{_escape(focus_text)}</i>", styles["meta"]),
         ]
     ]
@@ -252,6 +262,15 @@ def generate_worksheet_pdf(
                 q_elements.append(Spacer(1, 0.1 * cm))
                 q_elements.append(fig_flow)
                 q_elements.append(Spacer(1, 0.15 * cm))
+
+        # Render MCQ Options if present
+        if getattr(q, "options", None):
+            opts_text = " &nbsp;&nbsp;&nbsp; ".join(
+                f"<b>({chr(65 + o_i)})</b> {_escape(opt)}"
+                for o_i, opt in enumerate(q.options)
+            )
+            q_elements.append(Paragraph(opts_text, styles["q_text"]))
+            q_elements.append(Spacer(1, 0.1 * cm))
 
         # Teacher View: Solution & Answer
         if include_answers:

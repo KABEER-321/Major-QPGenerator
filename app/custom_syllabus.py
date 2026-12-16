@@ -37,7 +37,7 @@ MAX_TOPICS_PER_CHAPTER = 60
 MAX_TOPIC_LENGTH = 160
 
 _KEYWORD_HEADING = re.compile(
-    r"^\s*(?:unit|chapter|module|lesson|part|section)\s*(?:no\.?\s*)?([0-9]+|[ivxlcdm]+)\b\s*[:.\-–—)]*\s*(.*)$",
+    r"^\s*(?:unit|chapter|module|lesson|part|section)[\s\-–—:]*(?:no\.?[\s\-–—:]*)?([0-9]+|[ivxlcdm]+)\b\s*[:.\-–—)]*\s*(.*)$",
     re.IGNORECASE,
 )
 _NUMBERED_HEADING = re.compile(r"^\s*(\d{1,2})\s*[.)]\s+(\S.{1,150})$")
@@ -132,7 +132,7 @@ def parse_syllabus(text: str) -> list[ParsedChapter]:
         m = _is_keyword_heading(line)
         if not m:
             return None
-        label = line.split(m.group(1), 1)[0].strip()  # e.g. 'Unit'
+        label = line.split(m.group(1), 1)[0].strip(" -–—:.")  # e.g. 'Unit'
         ident = m.group(1)
         rest = m.group(2).strip(" :.-–—")
         if len(line) > 200:
@@ -314,6 +314,7 @@ def create_custom_syllabus(
     text: str,
     owner_id: str,
     grade: Optional[str] = None,
+    custom_grade_label: Optional[str] = None,
     subject: str = "Mathematics",
     source_type: str = "text",
     source_filename: Optional[str] = None,
@@ -331,6 +332,7 @@ def create_custom_syllabus(
         owner_id=owner_id,
         name=name.strip(),
         grade=grade,
+        custom_grade_label=custom_grade_label,
         subject=subject or "Mathematics",
         source_type=source_type,
         source_filename=source_filename,
@@ -354,6 +356,8 @@ def update_custom_syllabus(
     if name is not None:
         syl.name = name.strip()
     if grade is not None:
+        if grade != syl.grade:
+            syl.custom_grade_label = None
         syl.grade = grade or None
     if chapters is not None:
         if not chapters:

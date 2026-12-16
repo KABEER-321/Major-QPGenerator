@@ -281,6 +281,50 @@ def _qs(chapter, n=2):
 
 
 class TestCustomGeneration:
+    @pytest.mark.parametrize("batch", [False, True])
+    def test_custom_grade_is_preserved_in_preview_and_pdfs(self, batch):
+        import pymupdf
+
+        chapter = "Unit 1: Number System"
+        label = "Semester 2 & Lab Group B"
+        created = _create(grade=label, custom_grade_label=f" {label} ")
+        assert created.status_code == 200, created.text
+        syllabus = created.json()
+        assert syllabus["custom_grade_label"] == label
+        saved = client.get(f"/syllabi/custom/{syllabus['syllabus_id']}").json()
+        assert saved["custom_grade_label"] == label
+
+        payload = {
+            "grade": label,
+            "custom_grade_label": saved["custom_grade_label"],
+            "custom_syllabus_id": syllabus["syllabus_id"],
+            "selected_chapters": [chapter],
+            "num_questions": 1,
+            "total_marks": 2,
+            "question_types": ["short_answer"],
+            "include_figure_questions": False,
+        }
+        with patch("app.main.retrieve_relevant_chunks", return_value=_passages()):
+            if batch:
+                with patch("app.main.generate_candidate_pool", return_value=(_qs(chapter), 0, 0)):
+                    response = client.post("/papers/generate-batch", json={**payload, "num_versions": 2})
+            else:
+                with patch("app.main.generate_questions", return_value=_qs(chapter, 1)):
+                    response = client.post("/papers/generate", json=payload)
+
+        assert response.status_code == 200, response.text
+        papers = response.json()["papers"] if batch else [response.json()]
+        assert len(papers) == (2 if batch else 1)
+        for paper in papers:
+            assert paper["grade"] == paper["custom_grade_label"] == label
+            assert paper["title"].startswith(label + " ")
+            for include_answers in (False, True):
+                pdf = client.get(f"/papers/{paper['paper_id']}/pdf", params={"include_answers": include_answers})
+                assert pdf.status_code == 200, pdf.text
+                with pymupdf.open(stream=pdf.content, filetype="pdf") as doc:
+                    header = " ".join(doc[0].get_text().split())
+                    assert f"Class: {label}" in header
+
     @patch("app.main.save_paper")
     @patch("app.main.generate_questions")
     @patch("app.main.retrieve_relevant_chunks")
@@ -357,3 +401,222 @@ class TestCustomGeneration:
         html = client.get("/").text
         assert "Custom Syllabus" in html and "custom-syllabus-panel" in html
         assert "sets-select" in html and "/syllabi/custom" in html
+
+
+class TestCustomSyllabusQuestionQuality:
+    def test_rejects_meta_syllabus_and_unit_label_mcqs(self):
+        from app.validator import validate_question_quality
+
+        bad_questions = [
+            Question(
+                question_id="q_meta_1",
+                question_text="Which of the following belongs to the topics covered under Unit-I of distributed systems?",
+                question_type=QuestionType.MULTIPLE_CHOICE,
+                marks=1,
+                difficulty=Difficulty.EASY,
+                subject="Distributed Systems",
+                chapter="Unit-I: Introduction",
+                topic="Characteristics",
+                options=["Resource Sharing", "MapReduce", "Two-Phase Commit", "Raft"],
+                correct_option="Resource Sharing",
+                answer="Resource Sharing",
+            ),
+            Question(
+                question_id="q_meta_2",
+                question_text="Which unit in the syllabus focuses on Fault Tolerance and Security?",
+                question_type=QuestionType.MULTIPLE_CHOICE,
+                marks=1,
+                difficulty=Difficulty.EASY,
+                subject="Distributed Systems",
+                chapter="Unit-IV: Fault Tolerance",
+                topic="Fault Tolerance",
+                options=["Unit-I", "Unit-II", "Unit-III", "Unit-IV"],
+                correct_option="Unit-IV",
+                answer="Unit-IV",
+            ),
+            Question(
+                question_id="q_meta_3",
+                question_text="Explain Lamport's logical clock algorithm as studied in Unit-II.",
+                question_type=QuestionType.SHORT_ANSWER,
+                marks=3,
+                difficulty=Difficulty.MEDIUM,
+                subject="Distributed Systems",
+                chapter="Unit-II: Logical Clocks",
+                topic="Lamport Clocks",
+                answer="Lamport clocks assign monotonically increasing timestamps.",
+                solution="Each process increments its counter before events.",
+            ),
+            Question(
+                question_id="q_meta_4",
+                question_text="Which property is guaranteed by a consensus protocol in a synchronous network?",
+                question_type=QuestionType.MULTIPLE_CHOICE,
+                marks=1,
+                difficulty=Difficulty.MEDIUM,
+                subject="Distributed Systems",
+                chapter="Unit-III: Consensus",
+                topic="Consensus",
+                options=["Agreement", "Validity", "Termination", "All of the above"],
+                correct_option="All of the above",
+                answer="All of the above",
+            ),
+        ]
+
+        for bad_q in bad_questions:
+            ok, err = validate_question_quality(bad_q)
+            assert not ok, f"Expected rejection for '{bad_q.question_text}', but got ok=True"
+            assert err
+
+    def test_accepts_natural_domain_question_with_unit_metadata(self):
+        from app.validator import validate_question_quality
+
+        good_q = Question(
+            question_id="q_good_1",
+            question_text="In Lamport's logical clock algorithm, if event A happens before event B (A -> B), what relationship holds between their timestamps C(A) and C(B)?",
+            question_type=QuestionType.MULTIPLE_CHOICE,
+            marks=1,
+            difficulty=Difficulty.MEDIUM,
+            subject="Distributed Systems",
+            chapter="Unit-II: Logical Clocks",
+            topic="Lamport Clocks",
+            options=["C(A) < C(B)", "C(A) > C(B)", "C(A) = C(B)", "C(A) >= C(B)"],
+            correct_option="C(A) < C(B)",
+            answer="C(A) < C(B)",
+            solution="By the clock condition, if A -> B then C(A) < C(B).",
+        )
+        ok, err = validate_question_quality(good_q)
+        assert ok, f"Expected acceptance for natural domain question, got error: {err}"
+
+    def test_duplicate_detection_catches_reordered_mcq_options_and_repeated_stems(self):
+        from app.duplicates import is_duplicate
+
+        q1 = Question(
+            question_id="q_dup_1",
+            question_text="Which protocol ensures atomic commit across distributed database participants?",
+            question_type=QuestionType.MULTIPLE_CHOICE,
+            marks=1,
+            difficulty=Difficulty.MEDIUM,
+            subject="Distributed Systems",
+            chapter="Unit-III: Distributed Transactions",
+            topic="Two-Phase Commit",
+            options=["Two-Phase Commit", "DNS", "ARP", "BGP"],
+            correct_option="Two-Phase Commit",
+            answer="Two-Phase Commit",
+        )
+        q_reordered = Question(
+            question_id="q_dup_2",
+            question_text="Which mechanism guarantees atomic commit among distributed transaction participants?",
+            question_type=QuestionType.MULTIPLE_CHOICE,
+            marks=1,
+            difficulty=Difficulty.MEDIUM,
+            subject="Distributed Systems",
+            chapter="Unit-III: Distributed Transactions",
+            topic="Two-Phase Commit",
+            options=["BGP", "ARP", "Two-Phase Commit", "DNS"],
+            correct_option="Two-Phase Commit",
+            answer="Two-Phase Commit",
+        )
+        dup, reason = is_duplicate(q_reordered, [q1])
+        assert dup, "Expected reordered identical MCQ options to be flagged as duplicate"
+        assert reason
+
+    def test_section_generation_rejects_unit_label_mcq_and_accepts_natural_mcq(self):
+        import json
+        from types import SimpleNamespace
+        from app.generator import _generate_section_questions
+        from app.schemas import PaperGenerateRequest, ExamType
+
+        llm_payload = json.dumps([
+            {
+                "question_text": "Which of the following is a characteristic of distributed systems in Unit-I?",
+                "question_type": "multiple_choice",
+                "marks": 1,
+                "difficulty": "easy",
+                "topic": "Characteristics",
+                "chapter": "Unit-I: Introduction",
+                "options": ["Concurrency", "No clock", "Independent failure", "All of the above"],
+                "correct_option": "Concurrency",
+                "answer": "Concurrency",
+                "solution": "Distributed systems exhibit concurrency.",
+            },
+            {
+                "question_text": "Why does the lack of a global physical clock complicate event ordering in distributed systems?",
+                "question_type": "multiple_choice",
+                "marks": 1,
+                "difficulty": "medium",
+                "topic": "Characteristics",
+                "chapter": "Unit-I: Introduction",
+                "options": [
+                    "Independent nodes experience clock drift and arbitrary message delays",
+                    "Network switches drop all timestamps automatically",
+                    "CPUs cannot execute instructions concurrently",
+                    "Every node shares a single hardware bus",
+                ],
+                "correct_option": "Independent nodes experience clock drift and arbitrary message delays",
+                "answer": "Independent nodes experience clock drift and arbitrary message delays",
+                "solution": "Without a shared clock, local clocks drift and network delays prevent total physical ordering.",
+            },
+        ])
+
+        mock_llm = SimpleNamespace(invoke=lambda msgs: SimpleNamespace(content=llm_payload))
+        req = PaperGenerateRequest(
+            subject="Distributed Systems",
+            grade="Semester 7",
+            custom_grade_label="Semester 7",
+            exam_type=ExamType.FINAL,
+            num_questions=1,
+            total_marks=1,
+            question_types=[QuestionType.MULTIPLE_CHOICE],
+            custom_syllabus_id="custom_ds",
+            selected_chapters=["Unit-I: Introduction"],
+        )
+        sec = SimpleNamespace(
+            section_id="A",
+            title="Section A: Multiple Choice",
+            question_type=QuestionType.MULTIPLE_CHOICE,
+            num_questions=1,
+            marks_per_question=1,
+            total_marks=1,
+            section_marks=1,
+            difficulty=Difficulty.MEDIUM,
+            get_marks_distribution=lambda: [1],
+        )
+        passages = [
+            Document(
+                page_content="Unit-I: Introduction\nTopics: Characteristics, Lack of global clock, Independent failures",
+                metadata={"chapter": "Unit-I: Introduction", "source": "Custom — Distributed Systems - Unit-I: Introduction"},
+            )
+        ]
+
+        accepted = _generate_section_questions(
+            llm=mock_llm,
+            request=req,
+            sec=sec,
+            passages=passages,
+            source_refs=[],
+            permitted_units=["Unit-I: Introduction"],
+            forbidden_units=[],
+            existing_questions=[],
+        )
+        assert len(accepted) == 1
+        assert "Unit-I" not in accepted[0].question_text
+        assert "lack of a global physical clock" in accepted[0].question_text.lower()
+        assert accepted[0].chapter == "Unit-I: Introduction"
+
+    def test_parse_hyphenated_roman_units_as_separate_chapters(self):
+        raw = """
+        Unit-I
+        Fundamentals of Deep Learning: Artificial Intelligence, History of Machine learning
+        Probabilistic Modelling, Early Neural Networks, Kernel Methods, Decision Trees
+        Random forests and Gradient Boosting Machines. 7 Hrs
+        Unit-II
+        Neural Networks: Anatomy of Neural Network, Introduction to Keras
+        TensorFlow, Theano and CNTK, Setting up Deep Learning Workstation
+        """
+        parsed = parse_syllabus(raw)
+        assert len(parsed) == 2
+        assert parsed[0].title.startswith("Unit I")
+        assert parsed[1].title.startswith("Unit II")
+        assert any("Probabilistic Modelling" in t for t in parsed[0].topics)
+        assert any("TensorFlow" in t for t in parsed[1].topics)
+
+

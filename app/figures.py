@@ -358,9 +358,8 @@ def render_symmetry_shapes_options_svg() -> tuple[str, list[str], str]:
     elements.append("</svg>")
     svg_markup = "\n".join(elements)
 
-    options = ["(A) Square", "(B) Right triangle", "(C) Circle", "(D) Rectangle"]
-    correct_option = "(D) Rectangle"
-    return svg_markup, options, correct_option
+    options = ["(A) Square", "(B) Right scalene triangle", "(C) Circle", "(D) Rectangle"]
+    return svg_markup, options, options[3]
 
 
 # ---------------------------------------------------------------------------
@@ -1285,12 +1284,13 @@ def create_figure_question(
     # -----------------------------------------------------------------------
     if ("shape" in ch_clean or "symmetry" in ch_clean or "circle" in ch_clean) and g_num >= 3:
         sym_variations = [
-            {"axes": 2, "ans": "(D) Rectangle", "q": "The geometrical figure with only two axes of symmetry among the following is:", "sol": "A rectangle has exactly 2 axes of symmetry (1 vertical and 1 horizontal)."},
-            {"axes": 4, "ans": "(A) Square", "q": "The geometrical figure with exactly four axes of symmetry among the following is:", "sol": "A square has 4 axes of symmetry (vertical, horizontal, and 2 diagonals)."},
-            {"axes": 0, "ans": "(B) Right Scalene Triangle", "q": "The geometrical figure with no line of symmetry among the following is:", "sol": "A scalene triangle with all unequal sides has 0 lines of symmetry."},
+            {"axes": 2, "correct_index": 3, "q": "The geometrical figure with only two axes of symmetry among the following is:", "sol": "A rectangle has exactly 2 axes of symmetry (1 vertical and 1 horizontal)."},
+            {"axes": 4, "correct_index": 0, "q": "The geometrical figure with exactly four axes of symmetry among the following is:", "sol": "A square has 4 axes of symmetry (vertical, horizontal, and 2 diagonals)."},
+            {"axes": 0, "correct_index": 1, "q": "The geometrical figure with no line of symmetry among the following is:", "sol": "A scalene triangle with all unequal sides has 0 lines of symmetry."},
         ]
         sym_var = sym_variations[variation_index % len(sym_variations)]
-        svg_content, options, correct_opt = render_symmetry_shapes_options_svg()
+        svg_content, options, _ = render_symmetry_shapes_options_svg()
+        correct_option = options[sym_var["correct_index"]]
 
         return Question(
             question_text=sym_var["q"],
@@ -1301,8 +1301,8 @@ def create_figure_question(
             chapter=chapter,
             topic=chapter,
             options=options,
-            correct_option=sym_var["ans"],
-            answer=sym_var["ans"],
+            correct_option=correct_option,
+            answer=correct_option,
             solution=sym_var["sol"],
             question_subtype="figure_based",
             figure=FigureData(
@@ -1323,11 +1323,14 @@ def create_figure_question(
         total, shaded = frac_variations[variation_index % len(frac_variations)]
         svg_content = render_fraction_circle_svg(total_parts=total, shaded_parts=shaded)
 
-        distractors = [f"{total - shaded}/{total}", f"{shaded - 1 if shaded > 1 else shaded + 2}/{total}", f"1/{total}"]
-        options = [f"{shaded}/{total}"] + [d for d in distractors if d != f"{shaded}/{total}"][:3]
+        distractors = [f"{total - shaded}/{total}", f"{shaded - 1 if shaded > 1 else shaded + 2}/{total}", f"1/{total}", f"{shaded}/{total + 1}"]
+        options = list(dict.fromkeys([f"{shaded}/{total}"] + [d for d in distractors if d != f"{shaded}/{total}"]))[:4]
+        extra_num = 1
         while len(options) < 4:
-            options.append(f"{len(options)}/{total}")
-        options = list(dict.fromkeys(options))
+            cand_opt = f"{extra_num}/{total + 2}"
+            if cand_opt not in options:
+                options.append(cand_opt)
+            extra_num += 1
 
         q_text = "What fraction of the circular region is shaded in the given figure?"
         ans = f"{shaded}/{total}"

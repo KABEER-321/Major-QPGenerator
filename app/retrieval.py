@@ -16,6 +16,7 @@
 import logging
 import math
 import re
+import threading
 import time
 from pathlib import Path
 from typing import Optional, Union
@@ -25,9 +26,36 @@ from langchain_core.documents import Document
 
 from app.config import settings
 from app.model import get_embeddings
+from app.perf import get_current_metrics
 from app.schemas import extract_chapter_number
 
 logger = logging.getLogger(__name__)
+
+_CACHE_LOCK = threading.Lock()
+_FAISS_INDEX_CACHE: dict[str, tuple[int, FAISS]] = {}
+_RETRIEVAL_CACHE: dict[tuple, list[Document]] = {}
+_MAX_RETRIEVAL_CACHE_ENTRIES = 64
+
+
+def invalidate_retrieval_cache(document_id: Optional[str] = None) -> None:
+    """Clear cached FAISS indexes and retrieval results (for one document or all)."""
+    with _CACHE_LOCK:
+        if document_id is None:
+            _FAISS_INDEX_CACHE.clear()
+            _RETRIEVAL_CACHE.clear()
+        else:
+            _FAISS_INDEX_CACHE.pop(document_id, None)
+            stale_keys = [k for k in _RETRIEVAL_CACHE if k[0] == document_id]
+            for k in stale_keys:
+                _RETRIEVAL_CACHE.pop(k, None)
+
+
+def _index_mtime_ns(document_id: str) -> int:
+    faiss_file = settings.indexes_dir / document_id / "index.faiss"
+    try:
+        return faiss_file.stat().st_mtime_ns
+    except OSError:
+        return 0
 
 
 def build_faiss_index(
@@ -96,26 +124,37 @@ def build_faiss_index(
 
 def load_faiss_index(document_id: str) -> FAISS:
     """
-    Load a previously saved FAISS index from disk.
+    Load a previously saved FAISS index from disk (with in-memory caching keyed by mtime).
     Only loads indexes created by this application (stored under indexes_dir).
 
     Raises FileNotFoundError if the index doesn't exist.
     """
     save_path = settings.indexes_dir / document_id
     if not save_path.exists():
+        invalidate_retrieval_cache(document_id)
         raise FileNotFoundError(
             f"No FAISS index found for document '{document_id}'. "
             "Upload and process the document first."
         )
 
+    mtime_ns = _index_mtime_ns(document_id)
+    with _CACHE_LOCK:
+        cached = _FAISS_INDEX_CACHE.get(document_id)
+        if cached is not None and cached[0] == mtime_ns and mtime_ns > 0:
+            return cached[1]
+
     embeddings = get_embeddings()
     # allow_dangerous_deserialization is safe here because we only load
     # indexes that this application created and saved under our data directory.
-    return FAISS.load_local(
+    vs = FAISS.load_local(
         str(save_path),
         embeddings,
         allow_dangerous_deserialization=True,
     )
+    if mtime_ns > 0:
+        with _CACHE_LOCK:
+            _FAISS_INDEX_CACHE[document_id] = (mtime_ns, vs)
+    return vs
 
 
 def is_chunk_in_permitted_scope(
@@ -189,8 +228,27 @@ def retrieve_relevant_chunks(
     Returns:
         List of LangChain Document objects ranked by relevance.
     """
+    t_ret_start = time.perf_counter()
     if top_k is None:
         top_k = settings.RETRIEVAL_TOP_K
+
+    mtime_ns = _index_mtime_ns(document_id)
+    cache_key = (
+        document_id,
+        query,
+        top_k,
+        bool(first_half_only),
+        tuple(permitted_units or ()),
+        mtime_ns,
+    )
+    if mtime_ns > 0:
+        with _CACHE_LOCK:
+            cached_docs = _RETRIEVAL_CACHE.get(cache_key)
+            if cached_docs is not None:
+                m = get_current_metrics()
+                if m is not None:
+                    m.add_retrieval_time(time.perf_counter() - t_ret_start)
+                return list(cached_docs)
 
     vectorstore = load_faiss_index(document_id)
     all_stored_docs = list(vectorstore.docstore._dict.values())
@@ -277,4 +335,13 @@ def retrieve_relevant_chunks(
 
     # Return up to max(top_k, len(permitted_units) * 2) so all chapters have room
     max_k = max(top_k, (len(permitted_units) * 2) if permitted_units else top_k)
-    return results[:max_k]
+    final_results = results[:max_k]
+    if mtime_ns > 0:
+        with _CACHE_LOCK:
+            if len(_RETRIEVAL_CACHE) >= _MAX_RETRIEVAL_CACHE_ENTRIES:
+                _RETRIEVAL_CACHE.pop(next(iter(_RETRIEVAL_CACHE)))
+            _RETRIEVAL_CACHE[cache_key] = list(final_results)
+    m = get_current_metrics()
+    if m is not None:
+        m.add_retrieval_time(time.perf_counter() - t_ret_start)
+    return final_results

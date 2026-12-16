@@ -8,8 +8,12 @@ import re
 import uuid
 from datetime import datetime
 from enum import Enum
-from typing import Optional
-from pydantic import BaseModel, Field, field_validator, model_validator
+from typing import Annotated, Literal, Optional
+from pydantic import BaseModel, Field, StringConstraints, field_validator, model_validator
+
+
+CustomGradeLabel = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=80)]
+BloomProfile = Literal["off", "foundation", "balanced", "application", "higher_order"]
 
 
 # ---------------------------------------------------------------------------
@@ -166,6 +170,24 @@ class Difficulty(str, Enum):
     HARD = "hard"
 
 
+class BloomLevel(str, Enum):
+    REMEMBER = "remember"
+    UNDERSTAND = "understand"
+    APPLY = "apply"
+    ANALYZE = "analyze"
+    EVALUATE = "evaluate"
+    CREATE = "create"
+
+    @classmethod
+    def normalize(cls, value: object) -> BloomLevel | None:
+        if not isinstance(value, str):
+            return None
+        try:
+            return cls(value.strip().lower())
+        except ValueError:
+            return None
+
+
 class ValidationStatus(str, Enum):
     """Tracks whether a question passed schema and consistency checks."""
     PENDING = "pending"        # Not yet validated (initial state)
@@ -267,6 +289,7 @@ class Question(BaseModel):
     question_type: QuestionType = Field(..., description="Type of question")
     marks: int = Field(..., gt=0, description="Marks for this question (must be positive)")
     difficulty: Difficulty = Field(..., description="Difficulty level")
+    bloom_level: Optional[BloomLevel] = Field(default=None, exclude_if=lambda value: value is None)
     topic: str = Field(..., min_length=1, description="Chapter or topic this question belongs to")
     answer: str = Field(..., min_length=1, description="Expected answer")
     solution: str = Field(
@@ -307,6 +330,11 @@ class Question(BaseModel):
         default=None,
         description="Optional SymPy verification for supported mathematical expressions",
     )
+
+    @field_validator("bloom_level", mode="before")
+    @classmethod
+    def validate_bloom_level(cls, value: object) -> BloomLevel | None:
+        return BloomLevel.normalize(value)
 
     @model_validator(mode="after")
     def validate_mcq_fields(self) -> "Question":
@@ -702,6 +730,7 @@ class PaperGenerateRequest(BaseModel):
     """Request body for generating a question paper."""
     document_id: Optional[str] = Field(default="", description="Optional ID of document; defaults to auto-resolved textbook")
     grade: str = Field(..., min_length=1, description="Grade or class (e.g. '1', '2', '3', '4', '5')")
+    custom_grade_label: Optional[CustomGradeLabel] = None
     subject: str = Field(default="Mathematics", description="Subject name")
     topic: Optional[str] = Field(default="Mathematics Curriculum", description="Chapter or topic to focus on")
     exam_type: ExamType = Field(
@@ -729,6 +758,7 @@ class PaperGenerateRequest(BaseModel):
         description="Explicit list of forbidden chapter/unit names excluded from generation",
     )
     difficulty: Difficulty = Field(default=Difficulty.MEDIUM, description="Overall difficulty")
+    bloom_profile: BloomProfile = Field(default="off", exclude_if=lambda value: value == "off")
     question_types: list[QuestionType] = Field(
         default=[QuestionType.SHORT_ANSWER, QuestionType.LONG_ANSWER, QuestionType.MULTIPLE_CHOICE],
         description="Which question types to include",
@@ -818,6 +848,7 @@ class BatchPaperGenerateRequest(BaseModel):
     """Request body for generating multiple unique paper versions."""
     document_id: Optional[str] = Field(default="", description="Optional ID of document; defaults to auto-resolved textbook")
     grade: str = Field(..., min_length=1, description="Grade or class (e.g. '1', '2', '3', '4', '5')")
+    custom_grade_label: Optional[CustomGradeLabel] = None
     subject: str = Field(default="Mathematics", description="Subject name")
     topic: Optional[str] = Field(default="Mathematics Curriculum", description="Chapter or topic to focus on")
     exam_type: ExamType = Field(
@@ -845,9 +876,13 @@ class BatchPaperGenerateRequest(BaseModel):
         description="Explicit list of forbidden chapter/unit names excluded from generation",
     )
     difficulty: Difficulty = Field(default=Difficulty.MEDIUM, description="Overall difficulty")
+    bloom_profile: BloomProfile = Field(default="off", exclude_if=lambda value: value == "off")
     num_versions: int = Field(default=2, ge=1, le=50, description="Number of unique paper versions to generate (1-50)")
     students: Optional[list[StudentEntry]] = Field(default=None, description="Optional roster of students for individualized papers")
     generation_mode: str = Field(default="sets", description="'individual' for student papers, 'sets' for Set A, B, C...")
+    unique_paper_mode: Literal["disjoint", "combination"] = Field(
+        default="disjoint", description="'disjoint' (default) or 'combination'",
+    )
 
     blueprint: Optional[ExamBlueprint] = Field(default=None, description="Explicit exam blueprint")
     sections: Optional[list[SectionBlueprint]] = Field(default=None, description="Explicit section blueprints")
@@ -885,7 +920,9 @@ class BatchPaperGenerateRequest(BaseModel):
 
     @model_validator(mode="after")
     def validate_batch_blueprint(self) -> "BatchPaperGenerateRequest":
-        if self.generation_mode == "sets" and not self.students and self.num_versions > 10:
+        if self.students and len(self.students) > 50:
+            raise ValueError("Student roster cannot exceed 50 names.")
+        if self.unique_paper_mode == "disjoint" and self.generation_mode == "sets" and not self.students and self.num_versions > 10:
             raise ValueError("Number of paper sets cannot exceed 10. For larger classroom batches, select individual student papers mode.")
         if self.blueprint is not None:
             if self.num_questions is not None and self.blueprint.total_questions != self.num_questions:
@@ -959,6 +996,7 @@ class Paper(BaseModel):
     paper_id: str = Field(..., description="Unique identifier for this paper")
     title: str = Field(..., description="Paper title")
     grade: str
+    custom_grade_label: Optional[CustomGradeLabel] = None
     subject: str
     topic: str
     exam_type: ExamType = Field(
@@ -1002,6 +1040,9 @@ class Paper(BaseModel):
         description="Actual question counts aggregated by chapter",
     )
     difficulty: Difficulty
+    bloom_profile: Optional[str] = Field(default=None, exclude_if=lambda value: value is None)
+    bloom_summary: Optional[dict[str, int]] = Field(default=None, exclude_if=lambda value: value is None)
+    warnings: Optional[list[str]] = Field(default=None, exclude_if=lambda value: value is None)
     created_at: str = Field(
         default_factory=lambda: datetime.now().isoformat(),
         description="ISO-format creation timestamp",
@@ -1285,6 +1326,7 @@ class CustomSyllabus(BaseModel):
     owner_id: str = ""
     name: str = Field(..., min_length=1, max_length=200)
     grade: Optional[str] = None
+    custom_grade_label: Optional[CustomGradeLabel] = None
     subject: str = "Mathematics"
     source_type: str = Field(default="text", description="'pdf', 'docx' or 'text'")
     source_filename: Optional[str] = None
@@ -1299,6 +1341,7 @@ class CustomSyllabusOut(BaseModel):
     syllabus_id: str
     name: str
     grade: Optional[str] = None
+    custom_grade_label: Optional[CustomGradeLabel] = None
     subject: str = "Mathematics"
     source_type: str = "text"
     source_filename: Optional[str] = None

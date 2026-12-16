@@ -84,6 +84,8 @@ def check_question_clarity(
     qtype: QuestionType,
     options: Optional[list[str]] = None,
     figure: Optional[Any] = None,
+    *,
+    math_subject: bool = True,
 ) -> tuple[bool, Optional[str]]:
     """
     Check if a question is complete, self-contained, and understandable.
@@ -140,7 +142,7 @@ def check_question_clarity(
         return False, "Incomplete comparison question without values or options."
 
     # 6. Reject computation prompts without numbers
-    if re.search(r"\b(?:find\s+the\s+sum|add|subtract|multiply|divide|product\s+of)\b", clean, re.IGNORECASE):
+    if math_subject and re.search(r"\b(?:find\s+the\s+sum|add|subtract|multiply|divide|product\s+of)\b", clean, re.IGNORECASE):
         nums = re.findall(r"\b\d+\b", clean)
         # Check if numbers are defined in question text or options
         if len(nums) < 2 and (not options or len(options) < 2):
@@ -291,11 +293,61 @@ def check_grade_age_appropriateness(q: Question) -> tuple[bool, Optional[str]]:
     return True, None
 
 
+_META_SYLLABUS_PATTERNS = [
+    re.compile(r"\b(?:in|under|from|of|per|as\s+(?:studied|explained|covered|listed|mentioned|described|defined)\s+in)\s+(?:unit|chapter|module|lesson)\s*[-:]?\s*(?:[ivxlcdm]+|\d+)\b", re.IGNORECASE),
+    re.compile(r"\bwhich\s+(?:unit|chapter|module)\s+(?:in|of)\s+(?:the\s+)?(?:syllabus|course|curriculum)\b", re.IGNORECASE),
+    re.compile(r"\b(?:custom\s+syllabus|uploaded\s+syllabus|syllabus\s+outline|explicitly\s+listed\s+under)\b", re.IGNORECASE),
+    re.compile(r"\b(?:topics?\s+covered\s+under|belongs\s+to\s+the\s+topics\s+covered)\b", re.IGNORECASE),
+    re.compile(r"\b(?:according\s+to|based\s+on)\s+(?:unit|chapter|module)\s*[-:]?\s*(?:[ivxlcdm]+|\d+)\b", re.IGNORECASE),
+]
+
+_UNIT_LABEL_OPTION_RE = re.compile(r"^\s*(?:unit|chapter|module)\s*[-:]?\s*(?:[ivxlcdm]+|\d+)\s*(?:[:\-].*)?$", re.IGNORECASE)
+_FILLER_OPTION_RE = re.compile(r"^\s*(?:all|none)\s+of\s+the\s+(?:above|following|mentioned)\s*\.?\s*$", re.IGNORECASE)
+
+
+def check_no_meta_syllabus_references(
+    question_text: str,
+    options: Optional[List[str]] = None,
+) -> tuple[bool, Optional[str]]:
+    """
+    Reject questions that artificially reference syllabus structure (e.g., 'in Unit-I',
+    'Which unit in the syllabus', 'custom syllabus') or use unit-label / generic filler MCQ options.
+    """
+    text = (question_text or "").strip()
+    for pat in _META_SYLLABUS_PATTERNS:
+        m = pat.search(text)
+        if m:
+            return (
+                False,
+                f"Question contains artificial syllabus/unit meta-reference ('{m.group(0)}'). Test the actual domain concept naturally without referencing unit/chapter numbers.",
+            )
+
+    if options:
+        unit_label_count = sum(1 for o in options if _UNIT_LABEL_OPTION_RE.match(str(o or "")))
+        if unit_label_count >= 2:
+            return (
+                False,
+                "MCQ options are syllabus unit/chapter labels rather than domain concepts.",
+            )
+        for o in options:
+            if _FILLER_OPTION_RE.match(str(o or "")):
+                return (
+                    False,
+                    f"MCQ contains generic filler option '{str(o).strip()}'; use four distinct domain-specific options.",
+                )
+
+    return True, None
+
+
 def validate_question_quality(q: Question) -> tuple[bool, Optional[str]]:
     """
     Perform full quality validation on an individual question.
-    Checks: clarity, coherence, MCQ completeness, SymPy mathematical check, mark allocation, and age-appropriateness.
+    Checks: clarity, meta-syllabus references, coherence, MCQ completeness, SymPy mathematical check, mark allocation, and age-appropriateness.
     """
+    from app.generator import is_math_subject
+
+    math_subject = is_math_subject(q.subject)
+
     # 0. Figure-based question integrity check
     if getattr(q, "question_subtype", None) == "figure_based":
         if not getattr(q, "figure", None):
@@ -305,14 +357,23 @@ def validate_question_quality(q: Question) -> tuple[bool, Optional[str]]:
             return False, "Figure-based question contains missing or corrupted SVG diagram."
 
     # 1. Clarity check
-    ok, err = check_question_clarity(q.question_text, q.question_type, q.options, figure=getattr(q, "figure", None))
+    ok, err = check_question_clarity(
+        q.question_text, q.question_type, q.options,
+        figure=getattr(q, "figure", None), math_subject=math_subject,
+    )
+    if not ok:
+        return False, err
+
+    # 1b. No artificial unit/chapter/syllabus meta-references (all subjects)
+    ok, err = check_no_meta_syllabus_references(q.question_text, q.options)
     if not ok:
         return False, err
 
     # 2. Coherence check
-    ok, err = check_question_coherence(q.question_text)
-    if not ok:
-        return False, err
+    if math_subject:
+        ok, err = check_question_coherence(q.question_text)
+        if not ok:
+            return False, err
 
     # 3. MCQ completeness check
     if q.question_type == QuestionType.MULTIPLE_CHOICE:
@@ -328,7 +389,7 @@ def validate_question_quality(q: Question) -> tuple[bool, Optional[str]]:
             return False, "Multiple choice question contains duplicate options."
 
     # 4. Long Answer mark & structure check: high mark questions (>= 3 marks) must have structured work
-    if q.marks >= 3 and q.question_type == QuestionType.LONG_ANSWER:
+    if math_subject and q.marks >= 3 and q.question_type == QuestionType.LONG_ANSWER:
         # Check that high mark questions are not trivial 1-step arithmetic facts
         nums = re.findall(r"\b\d+\b", q.question_text)
         has_subparts = bool(re.search(r"\([a-d]\)|\(i\)|\b[a-d]\)|\b1\)\s*.*2\)", q.question_text))
@@ -336,16 +397,17 @@ def validate_question_quality(q: Question) -> tuple[bool, Optional[str]]:
             return False, f"Long answer question with {q.marks} marks lacks sufficient problem depth or subparts."
 
     # 5. Mathematical verification check (SymPy)
-    if q.math_verification and q.math_verification.status == MathCheckStatus.DISCREPANCY:
+    if math_subject and q.math_verification and q.math_verification.status == MathCheckStatus.DISCREPANCY:
         return (
             False,
             f"Mathematical discrepancy detected: {q.math_verification.details or 'Calculation check failed'}",
         )
 
     # 6. Grade / age appropriateness check
-    ok, err = check_grade_age_appropriateness(q)
-    if not ok:
-        return False, err
+    if math_subject:
+        ok, err = check_grade_age_appropriateness(q)
+        if not ok:
+            return False, err
 
     return True, None
 

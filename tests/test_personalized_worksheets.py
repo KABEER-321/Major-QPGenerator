@@ -15,6 +15,7 @@ import zipfile
 import pytest
 from fastapi.testclient import TestClient
 
+from app.config import settings
 from app.main import app
 from app.performance import (
     EvaluationModuleAdapter,
@@ -35,6 +36,12 @@ from app.worksheets import (
 )
 
 client = TestClient(app)
+
+
+@pytest.fixture(autouse=True)
+def _disable_live_llm(monkeypatch):
+    """Keep worksheet unit/API tests fast and deterministic without external Gemini calls."""
+    monkeypatch.setattr("app.worksheets.get_llm", lambda: None)
 
 
 # ---------------------------------------------------------------------------
@@ -354,6 +361,32 @@ def test_api_simulated_performance():
     assert all(p.get("simulation_label") is not None for p in profiles)
 
 
+def test_api_generates_and_exports_selected_worksheet_count(tmp_path, monkeypatch):
+    monkeypatch.setattr(settings, "DATA_DIR", tmp_path)
+    profiles_response = client.get("/worksheets/simulated-performance?grade=5&count=10")
+    assert profiles_response.status_code == 200
+    profiles = profiles_response.json()
+    assert len(profiles) == 10
+    assert len({profile["roll_number"] for profile in profiles}) == 10
+    assert all(profile["is_simulated"] for profile in profiles)
+
+    batch_response = client.post("/worksheets/generate-batch", json={
+        "grade": "5", "student_profiles": profiles, "num_questions": 6,
+    })
+    assert batch_response.status_code == 200
+    batch = batch_response.json()
+    assert batch["total_generated"] == 10
+    assert [worksheet["student_id"] for worksheet in batch["worksheets"]] == [
+        profile["student_id"] for profile in profiles
+    ]
+    assert all(len(worksheet["questions"]) == 6 for worksheet in batch["worksheets"])
+
+    zip_response = client.post("/worksheets/batch-zip", json={"worksheet_ids": batch["worksheet_ids"]})
+    assert zip_response.status_code == 200
+    with zipfile.ZipFile(io.BytesIO(zip_response.content)) as archive:
+        assert sum(name.endswith(".pdf") for name in archive.namelist()) == 10
+
+
 def test_api_generate_and_get_worksheet():
     """Verify POST /worksheets/generate and GET /worksheets/{id} endpoints."""
     prof = StudentPerformanceProfile(
@@ -390,3 +423,224 @@ def test_api_generate_and_get_worksheet():
     assert pdf_resp.status_code == 200
     assert pdf_resp.headers["content-type"] == "application/pdf"
     assert pdf_resp.content.startswith(b"%PDF")
+
+
+def test_simulated_profile_summary_never_contradicts_scores():
+    """Verify simulated summaries strictly reflect actual topic scores across grades."""
+    for grade in ("1", "5"):
+        profiles = generate_simulated_profiles(
+            grade=grade,
+            students=[{"student_name": f"Student {i+1}", "roll_number": str(101 + i)} for i in range(4)],
+        )
+        for prof in profiles:
+            assert prof.performance_summary == prof.simulation_label
+            if prof.areas_for_improvement:
+                assert any(topic in prof.performance_summary for topic in prof.areas_for_improvement[:3])
+            else:
+                assert "No major improvement areas identified" in prof.performance_summary
+            if prof.strengths:
+                assert any(topic in prof.performance_summary for topic in prof.strengths[:3])
+
+
+def test_profile_handles_no_weak_topics_no_strong_topics_and_empty_scores():
+    """Verify edge cases: all strong, no strong, and empty topic scores."""
+    all_strong = StudentPerformanceProfile(
+        student_name="All Strong",
+        grade="3",
+        topic_scores=[
+            StudentTopicScore.create("Addition", "Addition", 18.0, 20.0),
+            StudentTopicScore.create("Subtraction", "Subtraction", 19.0, 20.0),
+        ],
+    )
+    all_strong.recompute_summaries()
+    assert all_strong.overall_percentage == 92.5
+    assert all_strong.overall_category == PerformanceCategory.STRONG
+    assert all_strong.strengths == ["Addition", "Subtraction"]
+    assert all_strong.areas_for_improvement == []
+    assert "No major improvement areas identified" in all_strong.performance_summary
+
+    no_strong = StudentPerformanceProfile(
+        student_name="Needs Focus",
+        grade="3",
+        topic_scores=[
+            StudentTopicScore.create("Fractions", "Fractions", 6.0, 20.0),
+            StudentTopicScore.create("Geometry", "Geometry", 13.0, 20.0),
+        ],
+    )
+    no_strong.recompute_summaries()
+    assert no_strong.strengths == []
+    assert no_strong.areas_for_improvement == ["Fractions"]
+    assert no_strong.overall_category == PerformanceCategory.NEEDS_IMPROVEMENT
+
+    empty = StudentPerformanceProfile(student_name="Empty", grade="3", topic_scores=[])
+    empty.recompute_summaries()
+    assert empty.overall_percentage == 0.0
+    assert empty.strengths == []
+    assert empty.areas_for_improvement == []
+    assert "No assessment scores" in empty.performance_summary
+
+
+def test_api_analyze_profile_and_seeded_simulation():
+    """Verify POST /worksheets/analyze-profile recomputes summaries on manual edits."""
+    prof = StudentPerformanceProfile(
+        student_name="Manual Edit Student",
+        roll_number="108",
+        grade="5",
+        topic_scores=[
+            StudentTopicScore.create("Fractions", "Fractions", 4.0, 20.0),
+            StudentTopicScore.create("Decimals", "Decimals", 18.0, 20.0),
+        ],
+    )
+    prof.recompute_summaries()
+    # Teacher manually updates Fractions to 17/20 (85% -> Strong)
+    prof.topic_scores[0].marks_obtained = 17.0
+    resp = client.post("/worksheets/analyze-profile", json=prof.model_dump())
+    assert resp.status_code == 200
+    updated = resp.json()
+    assert updated["overall_percentage"] == 87.5
+    assert updated["overall_category"] == "strong"
+    assert "Fractions" in updated["strengths"]
+    assert updated["areas_for_improvement"] == []
+    assert "No major improvement areas identified" in updated["performance_summary"]
+
+    # Seeded simulation endpoint returns valid profiles
+    sim_resp = client.get("/worksheets/simulated-performance?grade=5&count=2&seed=12345")
+    assert sim_resp.status_code == 200
+    assert len(sim_resp.json()) == 2
+
+
+def test_class1_topic_alignment_diversity_and_marks(tmp_path, monkeypatch):
+    """Verify Class 1 worksheet has genuine topic alignment, no multiplication/3-digit numbers, variable marks, and diverse formats."""
+    import re
+    monkeypatch.setattr(settings, "DATA_DIR", tmp_path)
+
+    from app.worksheets import validate_worksheet, verify_question_matches_topic
+
+    prof = StudentPerformanceProfile(
+        student_name="Class 1 Student",
+        roll_number="101",
+        grade="1",
+        topic_scores=[
+            StudentTopicScore.create("Lesson 1: Spatial Understanding", "Lesson 1: Spatial Understanding", 4.0, 20.0),
+            StudentTopicScore.create("Lesson 2: Solids Around Us", "Lesson 2: Solids Around Us", 7.0, 20.0),
+            StudentTopicScore.create("Lesson 4: Zero", "Lesson 4: Zero", 9.0, 20.0),
+            StudentTopicScore.create("Lesson 5: Addition (Sum not more than 9)", "Lesson 5: Addition (Sum not more than 9)", 18.0, 20.0),
+            StudentTopicScore.create("Lesson 7: Number 10", "Lesson 7: Number 10", 13.0, 20.0),
+            StudentTopicScore.create("Lesson 8: Units and Tens", "Lesson 8: Units and Tens", 10.0, 20.0),
+            StudentTopicScore.create("Lesson 9: Number 11 to 20", "Lesson 9: Number 11 to 20", 14.0, 20.0),
+        ],
+    )
+    prof.recompute_summaries()
+
+    ws = generate_personalized_worksheet(
+        WorksheetGenerateRequest(grade="1", student_profile=prof, num_questions=15, include_figures=True)
+    )
+
+    assert len(ws.questions) == 15
+    assert ws.total_marks == sum(q.marks for q in ws.questions)
+    # Not every question has 3 marks
+    assert len({q.marks for q in ws.questions}) >= 2 or all(q.marks in (1, 2) for q in ws.questions)
+    # Personalized focus summary is specific, not generic
+    assert "General revision" not in ws.focus_summary
+    assert "Lesson 1: Spatial Understanding" in ws.focus_summary
+
+    # Weak topic gets prioritized over strong topic
+    assert ws.topic_allocation.get("Lesson 1: Spatial Understanding", 0) > ws.topic_allocation.get("Lesson 5: Addition (Sum not more than 9)", 0)
+
+    # Every question matches its topic & Class 1 numeric bounds
+    for q in ws.questions:
+        ok, err = verify_question_matches_topic(q, q.topic, grade_num=1)
+        assert ok, f"{q.topic} failed alignment: {err} ({q.question_text})"
+        nums = [int(n) for n in re.findall(r"\b\d+\b", q.question_text)]
+        assert all(n <= 20 for n in nums), f"Class 1 number > 20 in: {q.question_text}"
+        assert "×" not in q.question_text and "multiplied by" not in q.question_text.lower()
+
+    # At least one figure-based question included when enabled
+    assert any(q.figure is not None for q in ws.questions)
+
+    is_valid, errors = validate_worksheet(ws, expected_count=15)
+    assert is_valid, errors
+
+
+def test_validate_worksheet_catches_topic_mismatch_and_duplicates():
+    """Verify validate_worksheet rejects repeated templates, topic mismatches, and marks mismatches."""
+    from app.schemas import Question
+    from app.worksheets import validate_worksheet
+
+    q1 = Question(
+        question_id="q1",
+        question_text="Calculate the value of 20 + 16.",
+        question_type=QuestionType.SHORT_ANSWER,
+        marks=3,
+        difficulty=Difficulty.MEDIUM,
+        grade="1",
+        chapter="Lesson 1: Spatial Understanding",
+        topic="Lesson 1: Spatial Understanding",
+        answer="36",
+        solution="20 + 16 = 36",
+    )
+    q2 = Question(
+        question_id="q2",
+        question_text="Calculate the value of 27 + 23.",
+        question_type=QuestionType.SHORT_ANSWER,
+        marks=3,
+        difficulty=Difficulty.MEDIUM,
+        grade="1",
+        chapter="Lesson 4: Zero",
+        topic="Lesson 4: Zero",
+        answer="50",
+        solution="27 + 23 = 50",
+    )
+    ws = PersonalizedWorksheet(
+        student_id="s1",
+        student_name="Test",
+        grade="1",
+        questions=[q1, q2],
+        total_marks=99,  # intentional mismatch
+    )
+    ok, errors = validate_worksheet(ws, expected_count=3)
+    assert ok is False
+    assert any("Expected 3 questions" in e for e in errors)
+    assert any("Total marks mismatch" in e for e in errors)
+    assert any("topic mismatch" in e for e in errors)
+
+
+def test_target_total_marks_reconciliation():
+    """Verify optional target_total_marks is respected exactly."""
+    prof = StudentPerformanceProfile(
+        student_name="Marks Test",
+        grade="3",
+        topic_scores=[
+            StudentTopicScore.create("Fractions", "Fractions", 5.0, 20.0),
+            StudentTopicScore.create("Multiplication", "Multiplication", 18.0, 20.0),
+        ],
+    )
+    prof.recompute_summaries()
+    ws = generate_personalized_worksheet(
+        WorksheetGenerateRequest(grade="3", student_profile=prof, num_questions=8, target_total_marks=15, include_figures=False)
+    )
+    assert len(ws.questions) == 8
+    assert ws.total_marks == 15
+    assert sum(q.marks for q in ws.questions) == 15
+
+
+def test_class3_shapes_heavy_allocation_succeeds(tmp_path, monkeypatch):
+    """Verify a 25-question Class 3 worksheet with 'Chapter 1: Shapes' as weak topic generates without shortage."""
+    monkeypatch.setattr(settings, "DATA_DIR", tmp_path)
+    prof = StudentPerformanceProfile(
+        student_name="Class 3 Student",
+        roll_number="101",
+        grade="3",
+        topic_scores=[
+            StudentTopicScore.create("Chapter 1: Shapes", "Chapter 1: Shapes", 4.0, 20.0),
+            StudentTopicScore.create("Chapter 2: Numbers", "Chapter 2: Numbers", 14.0, 20.0),
+            StudentTopicScore.create("Chapter 3: Addition", "Chapter 3: Addition", 18.0, 20.0),
+        ],
+    )
+    prof.recompute_summaries()
+    ws = generate_personalized_worksheet(
+        WorksheetGenerateRequest(grade="3", student_profile=prof, num_questions=25, include_figures=True)
+    )
+    assert len(ws.questions) == 25
+    assert ws.topic_allocation.get("Chapter 1: Shapes", 0) >= 12
+    assert ws.total_marks == sum(q.marks for q in ws.questions)

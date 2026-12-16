@@ -405,9 +405,14 @@ def is_duplicate(
             return True, f"High textual similarity ({sim:.2f} >= {threshold}) with existing question '{ex_text}'."
 
         # 2. Template / Masked-number similarity
-        # Catches word problems where only numbers or minor names changed.
-        # Only applies to word problems / narrative prompts with sufficient length (>= 8 words)
-        if len(words_q) >= 8 and len(words_ex) >= 8:
+        # Catches word problems and MCQ stems where only numbers or minor names changed.
+        min_templ_words = (
+            6
+            if isinstance(question, Question)
+            and question.question_type == QuestionType.MULTIPLE_CHOICE
+            else 8
+        )
+        if len(words_q) >= min_templ_words and len(words_ex) >= min_templ_words:
             templ_sim = calculate_template_similarity(q_text, ex_text)
             if templ_sim >= template_threshold:
                 return True, (
@@ -462,8 +467,10 @@ def is_duplicate(
                 sorted_opts_q = sorted(opt.strip().lower() for opt in question.options)
                 sorted_opts_ex = sorted(opt.strip().lower() for opt in ex.options)
                 if sorted_opts_q == sorted_opts_ex:
-                    if question.correct_option == ex.correct_option or sim >= 0.25:
-                        return True, f"Identical options and answer with existing question '{ex.question_text}'."
+                    corr_q = str(question.correct_option or "").strip().lower()
+                    corr_ex = str(ex.correct_option or "").strip().lower()
+                    if (corr_q and corr_q == corr_ex) or sim >= 0.20:
+                        return True, f"Identical or reordered MCQ options with existing question '{ex.question_text}'."
 
     return False, None
 

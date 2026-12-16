@@ -110,6 +110,38 @@ def test_class_5_advanced_syllabus_visual_questions():
     assert "perimeter" in q_perim.question_text.lower() or "boundary" in q_perim.question_text.lower()
 
 
+def test_batch_candidate_pool_builds_zero_symmetry_figure(monkeypatch):
+    from app.generator import generate_candidate_pool
+
+    monkeypatch.setattr("app.generator.get_llm", lambda: None)
+    blueprint = ExamBlueprint(
+        title="Class 4 Geometry",
+        grade="Class 4",
+        sections=[SectionBlueprint(
+            section_id="A",
+            title="Multiple Choice",
+            question_type=QuestionType.MULTIPLE_CHOICE,
+            num_questions=2,
+            section_marks=2,
+            marks_per_question=1,
+            chapter_allocation=["Perimeter", "Symmetry"],
+            figure_allocation=[True, True],
+        )],
+        total_questions=2,
+        total_marks=2,
+    )
+
+    candidates, _, _ = generate_candidate_pool(
+        blueprint, [], "Class 4", "Mathematics", "Geometry", num_versions=2,
+    )
+
+    assert len(candidates) == 4
+    assert all(q.figure is not None for q in candidates)
+    zero_symmetry = next(q for q in candidates if q.figure.parameters.get("target_axes") == 0)
+    assert zero_symmetry.figure.parameters["variation"] == 11
+    assert zero_symmetry.correct_option == zero_symmetry.answer == zero_symmetry.options[1]
+
+
 # ---------------------------------------------------------------------------
 # 3. Mid-Semester figure questions never use forbidden chapters
 # ---------------------------------------------------------------------------
